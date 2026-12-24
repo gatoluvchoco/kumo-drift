@@ -623,26 +623,26 @@ window.DRIFT.Stages = (function () {
         group.add(vm);
       }
 
-      // Guaranteed solid flat Spawn Pad under EVERY stage's start (zero start glitches / hanging rear tires!)
-      addRoad(sx, sy, sz + 1, Math.max(16, roadW + 2), 14, { yLayer: 2 });
-
-      // Checkpoint Arch at start of this stage
-      addArch(sx, sy, sz, Math.max(12, roadW), false, checkpoints[idx]);
-
-      // Creative Lofi Landmarks beside every stage (floating islands, giant vinyls, glowing vending machines!)
-      const sideSign = idx % 2 === 0 ? -1 : 1;
-      addFloatingIsland(sx + sideSign * 24, sy + 1, sz - 36, 9, 9);
-      if (idx % 3 === 0) {
-        addFloatingVinyl(sx - sideSign * 28, sy + 11, sz - 56);
-      } else if (idx % 3 === 1) {
-        addFloatingIsland(sx - sideSign * 22, sy + 0.5, sz - 64, 7, 7);
-        addVendingMachine(sx - sideSign * 22, sy + 1.0, sz - 64);
+      // Helper: check if a decorative landmark box overlaps ANY road in this stage
+      function overlapsAnyRoad(px, pz, padW, padD) {
+        for (let i = 0; i < chunk.surfaces.length; i++) {
+          const s = chunk.surfaces[i];
+          const maxW = (s.w + padW) / 2 + 5;
+          const maxD = (s.d + padD) / 2 + 5;
+          if (Math.abs(px - s.x) < maxW && Math.abs(pz - s.z) < maxD) return true;
+        }
+        return false;
       }
 
-      // 3 Collectible Golden Lofi Cassettes along the stage!
-      addCassettePickup(sx, sy, sz - 14, 'a');
-      addCassettePickup(sx + (end.x - sx) * 0.5, (sy + end.y) * 0.5, sz + (end.z - sz) * 0.5, 'b');
-      addCassettePickup(end.x, end.y, end.z + 12, 'c');
+      // Guaranteed solid flat Spawn Pad under EVERY stage's start (matches road width cleanly!)
+      const spawnW = Math.max(12, roadW);
+      addRoad(sx, sy, sz + 2.5, spawnW, 11, { yLayer: 2 });
+
+      // Checkpoint Arch at start of this stage
+      addArch(sx, sy, sz, spawnW, false, checkpoints[idx]);
+
+      // Track where the middle cassette should sit (archetypes can override to stay 100% on-road!)
+      let midCassette = { x: sx, y: sy, z: sz - 48 };
 
       // ===== BUILD STAGE GEOMETRY BY ARCHETYPE =====
       const curbSafe = diff < 0.65 ? 'LR' : ''; // Higher stages drop side guardrails for real obby tension!
@@ -650,26 +650,22 @@ window.DRIFT.Stages = (function () {
       switch (meta.arch) {
         case 's_curve': {
           const shift = tDir * 20;
-          // Entry straight stops cleanly at sz - 30 (no curb poke into connector!)
-          addRoad(sx, sy, sz - 11, roadW, 38, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
-          // Horizontal connector: Z[sz-48, sz-30], offset slightly in yLayer to eliminate Z-fighting!
+          addRoad(sx, sy, sz - 15, roadW, 30, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
           addRoad(sx + shift / 2, sy, sz - 39, Math.abs(shift) + roadW, 18, { dashes: 'x', yLayer: 1 });
           addTurnSign(sx, sy, sz - 47, 0, theme.accent);
-          // Exit straight starts cleanly at sz - 48 -> ends at sz - 92
-          addRoad(sx + shift, sy, sz - 70, roadW, 44, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
+          addRoad(sx + shift, sy, sz - 69, roadW, 42, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
+          midCassette = { x: sx + shift / 2, y: sy, z: sz - 39 };
           break;
         }
 
         case 'hairpin': {
           const shift = tDir * 36;
-          // Entry straight: Z[sz-24, sz+4]
-          addRoad(sx, sy, sz - 10, roadW, 28, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
-          // Wide terrace connector: Z[sz-44, sz-24] (no blocking curbs, yLayer=1 prevents Z-fighting)
+          addRoad(sx, sy, sz - 12, roadW, 24, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
           addRoad(sx + shift / 2, sy, sz - 34, Math.abs(shift) + roadW, 20, { dashes: 'x', yLayer: 1 });
           addTurnSign(sx, sy, sz - 43, 0, theme.accent);
           addTurnSign(sx + shift + tDir * (roadW / 2 - 1), sy, sz - 34, -tDir * Math.PI / 2, 0x7ef2c8);
-          // Exit straight: Z[sz-88, sz-44]
-          addRoad(sx + shift, sy, sz - 66, roadW, 44, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
+          addRoad(sx + shift, sy, sz - 65, roadW, 42, { curbs: curbSafe, dashes: 'z', yLayer: 0 });
+          midCassette = { x: sx + shift / 2, y: sy, z: sz - 34 };
           break;
         }
 
@@ -681,6 +677,7 @@ window.DRIFT.Stages = (function () {
             const deckW = Math.max(11, roadW + 1);
             addRoad(sx, curY, curZ - 12, deckW, 24, { curbs: curbSafe, dashes: 'z' });
             addBoost(sx, curY, curZ - 19, Math.min(8, deckW - 3), 7.5, 0, -1, 51, 11.5);
+            if (h === 1) midCassette = { x: sx, y: curY, z: curZ - 10 };
             curZ -= 36;
             curY += 0.7;
           }
@@ -737,6 +734,7 @@ window.DRIFT.Stages = (function () {
           addBoost(sx + 12, sy, sz - 86, Math.min(6, sw - 1.5), 7, 0, -1, 46, 0);
           // Rejoin plaza
           addRoad(sx, sy, sz - 106, 36, 24, { curbs: curbSafe, yLayer: 0 });
+          midCassette = { x: sx - 22, y: sy, z: sz - 56 };
           break;
         }
 
@@ -773,14 +771,12 @@ window.DRIFT.Stages = (function () {
         case 'ice_chicane': {
           const shift = tDir * 44;
           const iw = Math.max(13, roadW + 1);
-          // Entry straight stops cleanly at sz - 36 (no curb poke into connector!)
-          addRoad(sx, sy, sz - 17, iw, 38, { tex: 'ice', ice: true, curbs: curbSafe, yLayer: 0 });
-          // Horizontal icy connector: Z[sz-57, sz-36] (no blocking curbs, yLayer=1)
+          addRoad(sx, sy, sz - 18, iw, 36, { tex: 'ice', ice: true, curbs: curbSafe, yLayer: 0 });
           addRoad(sx + shift / 2, sy, sz - 46.5, Math.abs(shift) + iw, 21, { tex: 'ice', ice: true, yLayer: 1 });
           addTurnSign(sx, sy, sz - 56, 0, 0x7ef2c8);
           addTurnSign(sx + shift + tDir * (iw / 2 - 1), sy, sz - 46.5, -tDir * Math.PI / 2, 0xffd166);
-          // Exit straight starts cleanly at sz - 57 -> ends at sz - 115
-          addRoad(sx + shift, sy, sz - 86, iw, 58, { tex: 'ice', ice: true, curbs: curbSafe, yLayer: 0 });
+          addRoad(sx + shift, sy, sz - 84.5, iw, 55, { tex: 'ice', ice: true, curbs: curbSafe, yLayer: 0 });
+          midCassette = { x: sx + shift / 2, y: sy, z: sz - 46.5 };
           break;
         }
 
@@ -799,13 +795,12 @@ window.DRIFT.Stages = (function () {
           addRoad(sx + sideX, sy + 6, sz - 68.5, rw + 2, 37, { curbs: tDir > 0 ? 'R' : 'L', dashes: 'z', yLayer: 1 });
           addTurnSign(sx + sideX, sy + 6, sz - 86, 0, 0x7ef2c8);
           // Ramp 2: +6y heading back to sx, spanning EXACTLY edge-to-edge with ZERO overlap!
-          // Inner edge of upper straight = sx + tDir*(sideDist - (rw+2)/2)
-          // Inner edge of summit road    = sx + tDir*((rw+4)/2)
           const rampSpan = sideDist - (rw + 2) / 2 - (rw + 4) / 2;
           const rampCenterX = sx + tDir * ((rw + 4) / 2 + rampSpan / 2);
           addRamp(rampCenterX, sz - 79, rampSpan, rw, sy + 6, sy + 12, tDir > 0 ? '-x' : '+x');
           // Summit exit at y+12: Z[sz-106, sz-71]
           addRoad(sx, sy + 12, sz - 88.5, rw + 4, 35, { curbs: tDir > 0 ? 'L' : 'R', yLayer: 0 });
+          midCassette = { x: sx + sideX, y: sy + 6, z: sz - 68 };
           break;
         }
 
@@ -828,6 +823,7 @@ window.DRIFT.Stages = (function () {
           for (let b = 0; b < pads; b++) {
             addRoad(sx, cyPos, czPos - 10, Math.max(14, roadW + 2), 22, { curbs: curbSafe });
             addBounce(sx, cyPos, czPos - 16, 9, 6, 21.5, -29, 0);
+            if (b === 1) midCassette = { x: sx, y: cyPos, z: czPos - 8 };
             czPos -= 34;
             cyPos += 3;
           }
@@ -867,7 +863,31 @@ window.DRIFT.Stages = (function () {
           addVoxelTree(sx + 18, sy + 6, sz - 118, 0x7ef2c8, 1.4);
           addVoxelTree(sx - 18, sy + 6, sz - 148, 0xffd166, 1.5);
           addVoxelTree(sx + 18, sy + 6, sz - 148, 0xff9a76, 1.5);
+          midCassette = { x: sx, y: sy + 6, z: sz - 82 };
           break;
+        }
+      }
+
+      // Place 3 Collectible Golden Lofi Cassettes cleanly ON-ROAD!
+      addCassettePickup(sx, sy, sz - 12, 'a');
+      addCassettePickup(midCassette.x, midCassette.y, midCassette.z, 'b');
+      addCassettePickup(end.x, end.y, end.z + 12, 'c');
+
+      // Place Decorative Lofi Landmarks ONLY where they NEVER overlap ANY road!
+      const safeSide = -tDir; // opposite side of any turn
+      const island1X = sx + safeSide * 32;
+      const island1Z = sz - 34;
+      if (!overlapsAnyRoad(island1X, island1Z, 10, 10)) {
+        addFloatingIsland(island1X, sy + 1, island1Z, 9, 9);
+      }
+      const lm2X = end.x - safeSide * 34;
+      const lm2Z = sz - 66;
+      if (!overlapsAnyRoad(lm2X, lm2Z, 10, 10)) {
+        if (idx % 3 === 0) {
+          addFloatingVinyl(lm2X, sy + 11, lm2Z);
+        } else if (idx % 3 === 1) {
+          addFloatingIsland(lm2X, sy + 0.5, lm2Z, 7, 7);
+          addVendingMachine(lm2X, sy + 1.0, lm2Z);
         }
       }
 
