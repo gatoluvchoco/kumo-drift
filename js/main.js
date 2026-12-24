@@ -363,7 +363,7 @@
     world.resetCrumbleTiles();
     particles.clearSkids();
     // Spawn cleanly centered on the guaranteed solid Spawn Pad (z = cp.z + 1.5)!
-    physics.resetTo(cp.x, cp.y, cp.z + 1.5, cp.yaw);
+    physics.resetTo(cp.x, cp.y, cp.z + 3.0, cp.yaw);
     snapCameraToCar();
     updateStageHUD();
     const meta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
@@ -375,7 +375,7 @@
     world.ensureWindow(currentStageIdx);
     const cp = world.checkpoints[currentStageIdx];
     world.resetCrumbleTiles();
-    physics.resetTo(cp.x, cp.y, cp.z + 1.5, cp.yaw);
+    physics.resetTo(cp.x, cp.y, cp.z + 3.0, cp.yaw);
     snapCameraToCar();
     if (countedAsFall) {
       fallCount++;
