@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>KUMO DRIFT — 100-Stage 3D Lofi Blocky Drift Obby</title>
+  <meta name="description" content="KUMO DRIFT — Slide across 100 floating voxel sky stages with 8 blocky cars, 8-bit & lofi beats, on iPhone, Android & PC." />
+  <meta property="og:title" content="KUMO DRIFT — 3D Lofi Blocky Drift Obby" />
+  <meta property="og:description" content="100 floating voxel obby stages, 8 blocky cars, 8-bit & lofi beats — playable free in any browser!" />
+  <meta name="theme-color" content="#231b2e" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23231b2e'/><rect x='10' y='28' width='44' height='18' rx='4' fill='%23ff9a76'/><rect x='18' y='18' width='28' height='14' rx='3' fill='%23fff5e6'/><circle cx='20' cy='48' r='6' fill='%237ef2c8'/><circle cx='44' cy='48' r='6' fill='%237ef2c8'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="lofi-vignette"></div>
+  <div id="boost-fx"></div>
+
+  <!-- MAIN MENU / TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay visible">
+    <div class="title-card">
+      <div class="badge-row">
+        <span class="pill pill-peach">100 OBBY STAGES</span>
+        <span class="pill pill-mint">8-BIT &amp; LOFI</span>
+        <span class="pill pill-lavender">8 BLOCKY CARS</span>
+      </div>
+      <h1 class="game-title">KUMO<br /><span>DRIFT</span></h1>
+      <p class="subtitle">100 floating voxel sky stages across 10 lofi cloud zones — playable on iPhone, Android &amp; PC.</p>
+
+      <div class="menu-stack">
+        <button id="btn-play" class="btn-primary">
+          <span id="btn-play-label">PLAY STAGE 1</span>
+          <span class="btn-arrow">▶</span>
+        </button>
+        <div class="menu-row">
+          <button id="btn-menu-garage" class="btn-secondary">🚗 GARAGE (8)</button>
+          <button id="btn-menu-stages" class="btn-secondary">🗺 100 STAGES</button>
+        </div>
+        <button id="btn-menu-settings" class="btn-secondary">⚙ SETTINGS</button>
+      </div>
+
+      <div class="controls-strip">
+        <div class="ctrl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Drive</span></div>
+        <div class="ctrl"><kbd>SPACE</kbd><span>Drift + Boost</span></div>
+        <div class="ctrl"><kbd>R</kbd><span>Respawn</span></div>
+        <div class="ctrl"><kbd>N</kbd><span>Next Beat</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Stage & Progress -->
+    <div class="hud-top-left">
+      <div class="hud-card stage-card">
+        <div class="stage-header">
+          <span id="hud-stage-num" class="stage-badge">STAGE 1 / 100</span>
+          <span id="hud-theme-tag" class="theme-tag">PEACH SUNSET</span>
+        </div>
+        <div id="hud-stage-name" class="stage-name">Drift Boulevard</div>
+        <div class="progress-track">
+          <div id="hud-progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="stats-mini">
+          <span>⏱ <strong id="hud-timer">00:00.0</strong></span>
+          <span>📼 <strong id="hud-cassettes">0</strong></span>
+          <span>🔥 <strong id="hud-total-score">0</strong></span>
+          <span>☁ <strong id="hud-falls">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Drift Combo & Toasts -->
+    <div class="hud-top-center">
+      <div id="drift-popup" class="drift-popup hidden">
+        <div class="drift-label" id="drift-tier-label">NICE DRIFT!</div>
+        <div class="drift-points" id="drift-points">+0</div>
+      </div>
+      <div id="stage-toast" class="stage-toast hidden">
+        <div class="toast-kicker" id="toast-kicker">CHECKPOINT REACHED</div>
+        <div class="toast-title" id="toast-title">Stage 2 — Hairpin Terrace</div>
+      </div>
+      <div id="hint-banner" class="hint-banner hidden"></div>
+    </div>
+
+    <!-- Top Right: Action Buttons -->
+    <div class="hud-top-right">
+      <button id="btn-music" class="hud-btn active" title="Toggle Lofi Beats (M)">🎵 <span>ON</span></button>
+      <button id="btn-track" class="hud-btn" title="Next Lofi Beat (N)">⏭ <span>Sunset Tape</span></button>
+      <button id="btn-stages" class="hud-btn" title="100 Stages">🗺 <span>STAGES</span></button>
+      <button id="btn-garage" class="hud-btn" title="Garage">🚗 <span>CARS</span></button>
+      <button id="btn-settings" class="hud-btn" title="Settings">⚙</button>
+      <button id="btn-respawn" class="hud-btn" title="Respawn (R)">↺</button>
+    </div>
+
+    <!-- Bottom Left: Desktop Key Legend (hidden when touch controls active) -->
+    <div class="hud-bottom-left" id="desktop-legend">
+      <div class="mini-controls">
+        <span><kbd>WASD</kbd> Drive</span>
+        <span><kbd>SPACE</kbd> Drift</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span><kbd>C</kbd> Cam</span>
+        <span><kbd>ESC</kbd> Menu</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Speedometer & Drift Boost -->
+    <div class="hud-bottom-right" id="speed-wrap">
+      <div class="hud-card speed-card">
+        <div class="speed-readout">
+          <span id="hud-speed">0</span>
+          <small>KM/H</small>
+        </div>
+        <div class="boost-bar-wrap">
+          <div class="boost-bar-label">
+            <span>DRIFT BOOST</span>
+            <span id="hud-boost-tier">READY</span>
+          </div>
+          <div class="boost-track">
+            <div id="hud-boost-fill" class="boost-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UNIVERSAL MOBILE / TABLET TOUCH CONTROLS -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-left">
+        <button id="touch-left-btn" class="touch-pad touch-steer" aria-label="Steer Left">◀</button>
+        <button id="touch-right-btn" class="touch-pad touch-steer" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touch-drift-btn" class="touch-pad touch-drift" aria-label="Drift"><span>DRIFT</span></button>
+        <div class="touch-pedals">
+          <button id="touch-brake-btn" class="touch-pad touch-brake" aria-label="Brake">BRAKE</button>
+          <button id="touch-gas-btn" class="touch-pad touch-gas" aria-label="Drive">DRIVE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 100-STAGE SELECT MODAL -->
+  <div id="stage-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>100 OBBY STAGES</h2>
+          <p id="stage-unlock-subtitle">Complete each stage to unlock the next!</p>
+        </div>
+        <button class="modal-close" id="btn-close-stages">✕</button>
+      </div>
+      <div class="zone-tabs" id="zone-tabs"></div>
+      <div class="stage-grid" id="stage-grid"></div>
+    </div>
+  </div>
+
+  <!-- GARAGE MODAL (8 BLOCKY CARS) -->
+  <div id="garage-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>BLOCKY GARAGE (8 CARS)</h2>
+          <p>Each car has a custom voxel body &amp; 8-bit/lofi engine sound</p>
+        </div>
+        <button class="modal-close" id="btn-close-garage">✕</button>
+      </div>
+      <div class="car-grid" id="garage-car-grid"></div>
+    </div>
+  </div>
+
+  <!-- GENERAL SETTINGS MODAL -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card modal-small">
+      <div class="modal-header">
+        <div>
+          <h2>GENERAL SETTINGS</h2>
+          <p>Audio, graphics, controls &amp; universal device options</p>
+        </div>
+        <button class="modal-close" id="btn-close-settings">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Lofi Beats Volume</span>
+            <strong id="val-music-vol">72%</strong>
+          </div>
+          <input type="range" id="set-music-vol" min="0" max="100" value="72" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>8-Bit Car &amp; SFX Volume</span>
+            <strong id="val-sfx-vol">60%</strong>
+          </div>
+          <input type="range" id="set-sfx-vol" min="0" max="100" value="60" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Steering Sensitivity</span>
+            <strong id="val-steer-sens">1.0x</strong>
+          </div>
+          <input type="range" id="set-steer-sens" min="60" max="160" value="100" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label"><span>Graphics Quality</span></div>
+          <div class="seg-group" id="seg-graphics">
+            <button class="seg-btn" data-val="low">LOW</button>
+            <button class="seg-btn active" data-val="medium">MEDIUM</button>
+            <button class="seg-btn" data-val="high">HIGH</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label"><span>Camera View</span></div>
+          <div class="seg-group" id="seg-camera">
+            <button class="seg-btn active" data-val="0">CHASE</button>
+            <button class="seg-btn" data-val="1">OBBY FAR</button>
+            <button class="seg-btn" data-val="2">LOW DRIFT</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label"><span>Touch Controls (Mobile/Tablet)</span></div>
+          <div class="seg-group" id="seg-touch">
+            <button class="seg-btn active" data-val="auto">AUTO</button>
+            <button class="seg-btn" data-val="on">ON</button>
+            <button class="seg-btn" data-val="off">OFF</button>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <button id="btn-back-title" class="btn-secondary">🏠 MAIN MENU</button>
+          <button id="btn-reset-save" class="btn-danger">🗑 RESET PROGRESS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL (STAGE 100!) -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="title-card victory-card">
+      <div class="badge-row">
+        <span class="pill pill-peach">100 STAGES CLEARED</span>
+        <span class="pill pill-mint">CROWN SUMMIT</span>
+      </div>
+      <h1 class="game-title">LOFI<br /><span>LEGEND!</span></h1>
+      <p class="subtitle">You conquered all 100 floating obby stages and reached the Lofi Crown Summit!</p>
+      <div class="victory-stats">
+        <div class="v-stat"><span>TOTAL TIME</span><strong id="v-time">00:00.0</strong></div>
+        <div class="v-stat"><span>DRIFT SCORE</span><strong id="v-score">0</strong></div>
+        <div class="v-stat"><span>CLOUD FALLS</span><strong id="v-falls">0</strong></div>
+      </div>
+      <div class="victory-actions">
+        <button id="btn-replay" class="btn-primary">PLAY FROM STAGE 1 ↺</button>
+        <button id="btn-free-explore" class="btn-secondary">KEEP DRIFTING</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r148 UMD -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
+
+  <!-- Game Modules -->
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/cars.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
