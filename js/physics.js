@@ -300,16 +300,17 @@ window.DRIFT.Physics = (function () {
         state.onIce = false;
       }
 
-      // Solid Side-Face Collision for Road Slabs (so car can NEVER clip inside the side of a raised road!)
+      // Solid Side-Face Collision for Road Slabs (blocks clipping into sides of higher islands, never blocks ramp crests!)
       for (let i = 0; i < world.surfaces.length; i++) {
         const s = world.surfaces[i];
         if (s.type === 'ramp') continue;
         if (s.type === 'crumble' && s.crumbleState === 'fallen') continue;
         const thick = s.thickness || 2.0;
-        // Only collide with side faces when car is strictly BELOW the driving top surface
-        if (state.y >= s.y - 0.45 || state.y + 1.35 <= s.y - thick) continue;
-        const hw = s.w / 2 + CAR_RADIUS * 0.85;
-        const hd = s.d / 2 + CAR_RADIUS * 0.85;
+        // Only collide with side faces when genuinely below the driving deck (never near a ramp crest!)
+        const sideClearance = (bestSurf && bestSurf.type === 'ramp') ? 1.35 : 0.75;
+        if (state.y >= s.y - sideClearance || state.y + 1.35 <= s.y - thick) continue;
+        const hw = s.w / 2 + CAR_RADIUS * 0.8;
+        const hd = s.d / 2 + CAR_RADIUS * 0.8;
         const dx = state.x - s.x;
         const dz = state.z - s.z;
         if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
