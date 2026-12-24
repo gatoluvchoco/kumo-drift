@@ -26,7 +26,7 @@
       if (!raw) return;
       const data = JSON.parse(raw);
       if (data.settings) Object.assign(settings, data.settings);
-      if (typeof data.highestStage === 'number') savedHighestStage = Math.max(0, Math.min(99, data.highestStage));
+      if (typeof data.highestStage === 'number') savedHighestStage = Math.max(0, Math.min(299, data.highestStage));
       if (data.carId) selectedCarId = data.carId;
       if (Array.isArray(data.cleared)) data.cleared.forEach((n) => clearedStages.add(n));
       if (typeof data.cassettes === 'number') cassettesCollected = data.cassettes;
@@ -128,7 +128,7 @@
   let playing = false;
   let finished = false;
   let currentStageIdx = savedHighestStage;
-  let activeZoneTab = Math.floor(currentStageIdx / 10);
+  let activeZoneTab = Math.floor(currentStageIdx / 20);
   let totalDriftScore = 0;
   let fallCount = 0;
   let runSeconds = 0;
@@ -193,6 +193,9 @@
   const btnGarage = document.getElementById('btn-garage');
   const btnSettings = document.getElementById('btn-settings');
   const btnRespawn = document.getElementById('btn-respawn');
+  const btnPrevStage = document.getElementById('btn-prev-stage');
+  const btnNextStage = document.getElementById('btn-next-stage');
+  const btnJumpLatest = document.getElementById('btn-jump-latest');
   const btnCloseStages = document.getElementById('btn-close-stages');
   const btnCloseGarage = document.getElementById('btn-close-garage');
   const btnCloseSettings = document.getElementById('btn-close-settings');
@@ -239,6 +242,8 @@
     hudProgressFill.style.width = `${((currentStageIdx + 1) / world.TOTAL_STAGES) * 100}%`;
     hintBanner.textContent = meta.hint;
     hintBanner.classList.remove('hidden');
+    if (btnPrevStage) btnPrevStage.disabled = currentStageIdx <= 0;
+    if (btnNextStage) btnNextStage.disabled = currentStageIdx >= savedHighestStage;
   }
 
   function renderCarPickers() {
@@ -271,10 +276,10 @@
       stageUnlockSubtitle.textContent = `Unlocked: ${savedHighestStage + 1} / ${world.TOTAL_STAGES} Stages — Clear each stage to unlock the next!`;
     }
     tabsEl.innerHTML = '';
-    for (let z = 0; z < 10; z++) {
+    for (let z = 0; z < 15; z++) {
       const tBtn = document.createElement('button');
       tBtn.className = 'zone-tab' + (z === activeZoneTab ? ' active' : '');
-      tBtn.textContent = `${z * 10 + 1}-${(z + 1) * 10}`;
+      tBtn.textContent = `${z * 20 + 1}-${(z + 1) * 20}`;
       tBtn.addEventListener('click', () => {
         activeZoneTab = z;
         renderStageModal();
@@ -283,8 +288,8 @@
     }
 
     gridEl.innerHTML = '';
-    const startIdx = activeZoneTab * 10;
-    const endIdx = Math.min(world.TOTAL_STAGES, startIdx + 10);
+    const startIdx = activeZoneTab * 20;
+    const endIdx = Math.min(world.TOTAL_STAGES, startIdx + 20);
     for (let idx = startIdx; idx < endIdx; idx++) {
       const m = window.DRIFT.Stages.STAGE_META[idx];
       const theme = window.DRIFT.Stages.THEMES[m.themeIdx];
@@ -468,7 +473,7 @@
 
   btnMenuStages.addEventListener('click', () => {
     audio.init();
-    activeZoneTab = Math.floor(savedHighestStage / 10);
+    activeZoneTab = Math.floor(savedHighestStage / 20);
     renderStageModal();
     stageModal.classList.remove('hidden');
   });
@@ -487,16 +492,38 @@
   });
 
   btnTrack.addEventListener('click', () => {
-    const trackName = audio.nextTrack();
-    btnTrack.querySelector('span').textContent = trackName;
+    const res = audio.nextTrack(cassettesCollected);
+    btnTrack.querySelector('span').textContent = res.name;
     btnMusic.classList.add('active');
     btnMusic.querySelector('span').textContent = 'ON';
-    showToast('NOW PLAYING', `🎵 ${trackName}`);
+    if (res.lockedHint) {
+      showToast('CASSETTE RADIO 📼', res.lockedHint);
+    } else {
+      showToast('NOW PLAYING 📼', `🎵 ${res.name}`);
+    }
   });
+
+  if (btnPrevStage) {
+    btnPrevStage.addEventListener('click', () => {
+      if (currentStageIdx > 0) warpToStage(currentStageIdx - 1);
+    });
+  }
+  if (btnNextStage) {
+    btnNextStage.addEventListener('click', () => {
+      if (currentStageIdx < savedHighestStage) warpToStage(currentStageIdx + 1);
+    });
+  }
+  if (btnJumpLatest) {
+    btnJumpLatest.addEventListener('click', () => {
+      audio.init();
+      startPlayingAt(savedHighestStage);
+      stageModal.classList.add('hidden');
+    });
+  }
 
   btnStages.addEventListener('click', () => {
     clearInputs();
-    activeZoneTab = Math.floor(currentStageIdx / 10);
+    activeZoneTab = Math.floor(currentStageIdx / 20);
     renderStageModal();
     stageModal.classList.remove('hidden');
   });
@@ -616,6 +643,8 @@
       }
       if (k === 'KeyM') btnMusic.click();
       if (k === 'KeyN') btnTrack.click();
+      if (k === 'BracketLeft' && currentStageIdx > 0) warpToStage(currentStageIdx - 1);
+      if (k === 'BracketRight' && currentStageIdx < savedHighestStage) warpToStage(currentStageIdx + 1);
       if (k === 'Escape') {
         const anyOpen = !stageModal.classList.contains('hidden') || !garageModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden');
         stageModal.classList.add('hidden');
@@ -733,12 +762,18 @@
           collectedCassetteIds.add(pk.id);
           cassettesCollected++;
           totalDriftScore += 250;
+          // Cassettes instantly recharge +25% Drift Boost & give a short chill speed bump!
+          st.driftCharge = Math.min(3.0, st.driftCharge + 0.75);
           if (hudCassettes) hudCassettes.textContent = cassettesCollected;
           hudTotalScore.textContent = totalDriftScore.toLocaleString();
           writeSave();
           audio.playPickup();
           particles.spawnSpark(pk.x, pk.y, pk.z, 0xffd166, st.vx, st.vz);
           particles.spawnSpark(pk.x, pk.y, pk.z, 0x7ef2c8, -st.vx, -st.vz);
+          const unlockedTape = audio.getTrackForCassetteMilestone(cassettesCollected);
+          if (unlockedTape) {
+            showToast('NEW RADIO TAPE UNLOCKED! 📼', `🎵 ${unlockedTape.name} (Press N / ⏭)`);
+          }
         }
       }
 
