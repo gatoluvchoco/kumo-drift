@@ -204,6 +204,19 @@ html, body {
 
 .btn-secondary:hover { background: rgba(255, 245, 230, 0.2); }
 
+.btn-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-color: var(--lavender);
+  color: var(--cream);
+  background: rgba(185, 154, 255, 0.16);
+}
+.btn-github:hover {
+  background: rgba(185, 154, 255, 0.3);
+}
+
 .btn-danger {
   width: 100%;
   padding: 11px 14px;
