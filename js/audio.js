@@ -34,10 +34,11 @@ window.DRIFT.Audio = (function () {
     turboChirp: false,
   };
 
-  // 4 Original Lofi & 8-Bit Chillhop Tracks (64 steps = 4 bars of 16th notes)
+  // 5 Original Lofi & 8-Bit Chillhop Tracks (unlocked progressively by collecting Golden Cassettes!)
   const TRACKS = [
     {
       name: 'Sunset Tape',
+      unlockCassettes: 0,
       bpm: 76,
       rain: 0.0,
       chiptune: false,
@@ -60,14 +61,15 @@ window.DRIFT.Audio = (function () {
     },
     {
       name: '8-Bit Lofi',
+      unlockCassettes: 5,
       bpm: 80,
       rain: 0.0,
       chiptune: true,
       chords: [
-        [130.81, 164.81, 196.00, 246.94], // Cmaj7
-        [146.83, 174.61, 220.00, 261.63], // Dm7
-        [164.81, 196.00, 246.94, 293.66], // Em7
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [130.81, 164.81, 196.00, 246.94],
+        [146.83, 174.61, 220.00, 261.63],
+        [164.81, 196.00, 246.94, 293.66],
+        [174.61, 220.00, 261.63, 329.63],
       ],
       bass: [65.41, 73.42, 82.41, 87.31],
       melody: [
@@ -82,6 +84,7 @@ window.DRIFT.Audio = (function () {
     },
     {
       name: 'Midnight Rain',
+      unlockCassettes: 15,
       bpm: 70,
       rain: 0.14,
       chiptune: false,
@@ -104,6 +107,7 @@ window.DRIFT.Audio = (function () {
     },
     {
       name: 'Matcha Cloud',
+      unlockCassettes: 30,
       bpm: 82,
       rain: 0.0,
       chiptune: false,
@@ -121,6 +125,29 @@ window.DRIFT.Audio = (function () {
         392.00, null, 493.88, null, 587.33, null, 659.25, null, 587.33, null, null, 493.88, null, null, null, null,
       ],
       kicks: [0, 3, 8, 10],
+      snares: [4, 12],
+      hats: [0, 2, 4, 6, 8, 10, 12, 14, 15],
+    },
+    {
+      name: 'Tokyo Driftwave',
+      unlockCassettes: 50,
+      bpm: 86,
+      rain: 0.0,
+      chiptune: true,
+      chords: [
+        [196.00, 246.94, 293.66, 369.99], // Gmaj7
+        [164.81, 196.00, 246.94, 293.66], // Em7
+        [130.81, 164.81, 196.00, 246.94], // Cmaj7
+        [146.83, 185.00, 220.00, 293.66], // Dmaj
+      ],
+      bass: [98.00, 82.41, 65.41, 73.42],
+      melody: [
+        783.99, null, 739.99, null, 587.33, null, 493.88, null, 587.33, null, 739.99, null, 783.99, null, null, null,
+        659.25, null, 587.33, null, 493.88, null, 392.00, null, 493.88, null, 587.33, null, 659.25, null, null, null,
+        523.25, null, 587.33, null, 659.25, null, 783.99, null, 659.25, null, 587.33, null, 523.25, null, null, null,
+        587.33, null, 659.25, null, 739.99, null, 880.00, null, 783.99, null, 739.99, null, 587.33, null, null, null,
+      ],
+      kicks: [0, 4, 8, 10, 14],
       snares: [4, 12],
       hats: [0, 2, 4, 6, 8, 10, 12, 14, 15],
     },
@@ -573,13 +600,28 @@ window.DRIFT.Audio = (function () {
     return musicEnabled;
   }
 
-  function nextTrack() {
+  function nextTrack(cassettesCount) {
     init();
-    currentTrackIdx = (currentTrackIdx + 1) % TRACKS.length;
+    const count = cassettesCount !== undefined ? cassettesCount : 999;
+    const unlocked = TRACKS.map((t, idx) => ({ t, idx })).filter((item) => count >= (item.t.unlockCassettes || 0));
+    if (unlocked.length <= 1) {
+      const nextLocked = TRACKS.find((t) => count < (t.unlockCassettes || 0));
+      return {
+        name: TRACKS[currentTrackIdx].name,
+        lockedHint: nextLocked ? `Collect ${nextLocked.unlockCassettes} 📼 to unlock "${nextLocked.name}"!` : null,
+      };
+    }
+    const curPos = unlocked.findIndex((item) => item.idx === currentTrackIdx);
+    const nextItem = unlocked[(curPos + 1) % unlocked.length];
+    currentTrackIdx = nextItem.idx;
     stepIndex = 0;
     if (!musicEnabled) toggleMusic();
     restartBeatScheduler();
-    return TRACKS[currentTrackIdx].name;
+    return { name: TRACKS[currentTrackIdx].name, lockedHint: null };
+  }
+
+  function getTrackForCassetteMilestone(cassettesCount) {
+    return TRACKS.find((t) => t.unlockCassettes === cassettesCount) || null;
   }
 
   function getTrackName() {
@@ -603,7 +645,9 @@ window.DRIFT.Audio = (function () {
     playFall,
     toggleMusic,
     nextTrack,
+    getTrackForCassetteMilestone,
     getTrackName,
     isMusicEnabled,
+    TRACKS,
   };
 })();
