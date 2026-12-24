@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>KUMO DRIFT — 100-Stage 3D Lofi Blocky Drift Obby</title>
-  <meta name="description" content="KUMO DRIFT — Slide across 100 floating voxel sky stages with 8 blocky cars, 8-bit & lofi beats, on iPhone, Android & PC." />
-  <meta property="og:title" content="KUMO DRIFT — 3D Lofi Blocky Drift Obby" />
-  <meta property="og:description" content="100 floating voxel obby stages, 8 blocky cars, 8-bit & lofi beats — playable free in any browser!" />
+  <title>KUMO DRIFT — 300-Stage 3D Lofi Blocky Drift Obby</title>
+  <meta name="description" content="KUMO DRIFT — Slide across 300 floating voxel sky stages with 8 blocky cars, unlockable cassette radio tapes, on iPhone, Android & PC." />
+  <meta property="og:title" content="KUMO DRIFT — 300-Stage 3D Lofi Blocky Drift Obby" />
+  <meta property="og:description" content="300 floating voxel obby stages, 8 blocky cars, unlockable lofi & 8-bit cassette radio — playable free in any browser!" />
   <meta name="theme-color" content="#231b2e" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23231b2e'/><rect x='10' y='28' width='44' height='18' rx='4' fill='%23ff9a76'/><rect x='18' y='18' width='28' height='14' rx='3' fill='%23fff5e6'/><circle cx='20' cy='48' r='6' fill='%237ef2c8'/><circle cx='44' cy='48' r='6' fill='%237ef2c8'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="game-container"></div>
@@ -25,12 +25,12 @@
   <div id="title-overlay" class="overlay visible">
     <div class="title-card">
       <div class="badge-row">
-        <span class="pill pill-peach">100 OBBY STAGES</span>
+        <span class="pill pill-peach">300 OBBY STAGES</span>
         <span class="pill pill-mint">8-BIT &amp; LOFI</span>
         <span class="pill pill-lavender">8 BLOCKY CARS</span>
       </div>
       <h1 class="game-title">KUMO<br /><span>DRIFT</span></h1>
-      <p class="subtitle">100 floating voxel sky stages across 10 lofi cloud zones — playable on iPhone, Android &amp; PC.</p>
+      <p class="subtitle">300 floating voxel sky stages across 15 cosmic lofi zones — collect 📼 cassettes to unlock radio tapes!</p>
 
       <div class="menu-stack">
         <button id="btn-play" class="btn-primary">
@@ -39,7 +39,7 @@
         </button>
         <div class="menu-row">
           <button id="btn-menu-garage" class="btn-secondary">🚗 GARAGE (8)</button>
-          <button id="btn-menu-stages" class="btn-secondary">🗺 100 STAGES</button>
+          <button id="btn-menu-stages" class="btn-secondary">🗺 300 STAGES</button>
         </div>
         <div class="menu-row">
           <button id="btn-menu-settings" class="btn-secondary">⚙ SETTINGS</button>
@@ -62,10 +62,14 @@
     <div class="hud-top-left">
       <div class="hud-card stage-card">
         <div class="stage-header">
-          <span id="hud-stage-num" class="stage-badge">STAGE 1 / 100</span>
+          <span id="hud-stage-num" class="stage-badge">STAGE 1 / 300</span>
           <span id="hud-theme-tag" class="theme-tag">PEACH SUNSET</span>
         </div>
-        <div id="hud-stage-name" class="stage-name">Drift Boulevard</div>
+        <div class="stage-name-row">
+          <button id="btn-prev-stage" class="stage-nav-btn" title="Previous Stage ([)">◀</button>
+          <div id="hud-stage-name" class="stage-name">Drift Boulevard</div>
+          <button id="btn-next-stage" class="stage-nav-btn" title="Next Unlocked Stage (])">▶</button>
+        </div>
         <div class="progress-track">
           <div id="hud-progress-fill" class="progress-fill"></div>
         </div>
@@ -181,10 +185,13 @@
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h2>100 OBBY STAGES</h2>
+          <h2>300 OBBY STAGES</h2>
           <p id="stage-unlock-subtitle">Complete each stage to unlock the next!</p>
         </div>
-        <button class="modal-close" id="btn-close-stages">✕</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btn-jump-latest" class="hud-btn active" title="Jump to Highest Unlocked Stage">🚀 LATEST</button>
+          <button class="modal-close" id="btn-close-stages">✕</button>
+        </div>
       </div>
       <div class="zone-tabs" id="zone-tabs"></div>
       <div class="stage-grid" id="stage-grid"></div>
@@ -280,11 +287,11 @@
   <div id="victory-overlay" class="overlay hidden">
     <div class="title-card victory-card">
       <div class="badge-row">
-        <span class="pill pill-peach">100 STAGES CLEARED</span>
-        <span class="pill pill-mint">CROWN SUMMIT</span>
+        <span class="pill pill-peach">300 STAGES CLEARED</span>
+        <span class="pill pill-mint">ASTRAL CROWN</span>
       </div>
-      <h1 class="game-title">LOFI<br /><span>LEGEND!</span></h1>
-      <p class="subtitle">You conquered all 100 floating obby stages and reached the Lofi Crown Summit!</p>
+      <h1 class="game-title">KUMO<br /><span>LEGEND!</span></h1>
+      <p class="subtitle">You conquered all 300 floating obby stages and reached the Astral Crown Summit!</p>
       <div class="victory-stats">
         <div class="v-stat"><span>TOTAL TIME</span><strong id="v-time">00:00.0</strong></div>
         <div class="v-stat"><span>DRIFT SCORE</span><strong id="v-score">0</strong></div>
@@ -300,13 +307,13 @@
   <!-- Three.js r148 UMD -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
 
-  <!-- Game Modules -->
-  <script src="js/textures.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/cars.js"></script>
-  <script src="js/particles.js"></script>
-  <script src="js/stages.js"></script>
-  <script src="js/physics.js"></script>
-  <script src="js/main.js"></script>
+  <!-- Game Modules (cache-busted so GitHub Pages always loads fresh code!) -->
+  <script src="js/textures.js?v=6"></script>
+  <script src="js/audio.js?v=6"></script>
+  <script src="js/cars.js?v=6"></script>
+  <script src="js/particles.js?v=6"></script>
+  <script src="js/stages.js?v=6"></script>
+  <script src="js/physics.js?v=6"></script>
+  <script src="js/main.js?v=6"></script>
 </body>
 </html>
