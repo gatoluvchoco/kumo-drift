@@ -28,31 +28,56 @@ window.DRIFT.Stages = (function () {
     { name: 'ASTRAL CROWN',     sky: 0x1b1236, fog: 0x27194d, hemiSky: 0xffeaa7, hemiGround: 0x160d2b, sunColor: 0xfff3b0, sunIntensity: 1.00, roadTex: 'asphalt_night', roadTint: 0xfff5db, accent: 0xffd166, leaf: 0x7ef2c8, propStyle: 5 },
   ];
 
-  // 22 Distinct Obby Archetypes spanning beginner chill -> master sky gauntlet!
+  // 32 Distinct Obby Archetypes spanning beginner chill -> nightmare sky apex!
   const ARCHETYPE_INFO = {
-    s_curve:         { label: 'Drift Boulevard',  hint: 'Smooth steering + hold SPACE in corners to charge Drift Boost!' },
-    hairpin:         { label: 'Hairpin Terrace',  hint: 'Brake gently or hold SPACE to glide cleanly around the terrace.' },
-    boost_hops:      { label: 'Cloud Hopper',     hint: 'Line up straight on the mint Boost Pads to clear the cloud gaps!' },
-    slalom:          { label: 'Bonsai Slalom',    hint: 'Weave smoothly around the chunky voxel bonsai planters.' },
-    moving_bridges:  { label: 'Moving Bridges',   hint: 'Time your entry onto each floating wooden bridge!' },
-    twin_split:      { label: 'Twin Split',       hint: 'Left: wide chill drift loop. Right: narrow boost shortcut!' },
-    crumble_alley:   { label: 'Crumble Alley',    hint: 'Cracked orange tiles drop shortly after touch — keep rolling!' },
-    sweeper_plaza:   { label: 'Sweeper Plaza',    hint: 'Steer around the giant rotating neon sweeper arms!' },
-    ice_chicane:     { label: 'Ice Rink Drift',   hint: 'Frosted pastel ice is slippery — steer early and glide!' },
-    spiral_climb:    { label: 'Spiral Ascent',    hint: 'Climb the wooden ramps higher into the lofi sky!' },
-    piston_gauntlet: { label: 'Bumper Gauntlet',  hint: 'Slip past the sliding pastel pistons before they shove you!' },
-    bounce_climb:    { label: 'Bounce & Bank',    hint: 'Hit the pink-gold Bounce Pads straight to hop up the islands!' },
-    zigzag_drift:    { label: 'Neon Zigzag',      hint: 'Chain rapid left-right drifts through the sky chicanes!' },
-    sky_stairs:      { label: 'Sky Staircase',    hint: 'Power up the stacked wooden ramps and watch the drop-offs!' },
-    crumble_sweep:   { label: 'Shatter Spin',     hint: 'Sprint across crumbling tiles straight into a spinning sweeper!' },
-    ice_pistons:     { label: 'Glacier Crush',    hint: 'Slippery ice + sliding pastel pistons — counter-steer early!' },
-    mega_jump:       { label: 'Hyper Launch',     hint: 'Hit the double-boost ramps dead straight to clear huge canyons!' },
-    pendulum_bridge: { label: 'Drift Pendulum',   hint: 'Cross swaying X & Z bridges around a sweeper rest island!' },
-    narrow_beam:     { label: 'Skyline Tightrope',hint: 'Razor-thin beams with zero guardrails — stay steady!' },
-    chaos_mix:       { label: 'Chaos Chicane',    hint: 'Crumble tiles, moving bridge & icy sweeper — stay sharp!' },
-    gauntlet_tower:  { label: 'Astral Gauntlet',  hint: 'MASTER OBBY: Ramp, crumble, pistons & ice sweeper in one run!' },
-    summit_finale:   { label: 'Astral Crown 300', hint: 'STAGE 300 FINALE! Blast through the giant cassette arches to the Crown!' },
+    s_curve:              { label: 'Drift Boulevard',   hint: 'Smooth steering + hold DRIFT in corners to charge Drift Boost!' },
+    hairpin:              { label: 'Hairpin Terrace',   hint: 'Brake gently or hold DRIFT to glide cleanly around the terrace.' },
+    boost_hops:           { label: 'Cloud Hopper',      hint: 'Line up straight on the mint Boost Pads to clear the cloud gaps!' },
+    slalom:               { label: 'Bonsai Slalom',     hint: 'Weave smoothly around the chunky voxel bonsai planters.' },
+    moving_bridges:       { label: 'Moving Bridges',    hint: 'Time your entry onto each floating wooden bridge!' },
+    twin_split:           { label: 'Twin Split',        hint: 'Left: wide chill drift loop. Right: narrow boost shortcut!' },
+    crumble_alley:        { label: 'Crumble Alley',     hint: 'Cracked orange tiles drop shortly after touch — keep rolling!' },
+    sweeper_plaza:        { label: 'Sweeper Plaza',     hint: 'Steer around the giant rotating neon sweeper arms!' },
+    ice_chicane:          { label: 'Ice Rink Drift',    hint: 'Frosted pastel ice is slippery — steer early and glide!' },
+    spiral_climb:         { label: 'Spiral Ascent',     hint: 'Climb the wooden ramps higher into the lofi sky!' },
+    piston_gauntlet:      { label: 'Bumper Gauntlet',   hint: 'Slip past the sliding pastel pistons before they shove you!' },
+    bounce_climb:         { label: 'Bounce & Bank',     hint: 'Hit the pink-gold Bounce Pads straight to hop up the islands!' },
+    zigzag_drift:         { label: 'Neon Zigzag',       hint: 'Chain rapid left-right drifts through the sky chicanes!' },
+    sky_stairs:           { label: 'Sky Staircase',     hint: 'Power up the stacked wooden ramps and watch the drop-offs!' },
+    checker_leap:         { label: 'Checker Leap',      hint: 'Aim diagonally across staggered sky pads — nail every landing!' },
+    wave_ramps:           { label: 'Sky Rollercoaster', hint: 'Surf the up-and-down ramp waves and watch the crests!' },
+    bounce_zigzag:        { label: 'Pinball Sky',       hint: 'Diagonal bounce pads sling you left & right across sky islands!' },
+    crumble_maze:         { label: 'Shatter Labyrinth', hint: 'Weave around wall dividers on vanishing tiles — never stop!' },
+    double_sweeper_bridge:{ label: 'Twin Vortex',       hint: 'Counter-rotating dual sweepers — time the gap and boost through!' },
+    crumble_sweep:        { label: 'Shatter Spin',      hint: 'Sprint across crumbling tiles straight into a spinning sweeper!' },
+    ice_pistons:          { label: 'Glacier Crush',     hint: 'Slippery ice + sliding pastel pistons — counter-steer early!' },
+    mega_jump:            { label: 'Hyper Launch',      hint: 'Hit the double-boost ramps dead straight to clear huge canyons!' },
+    piston_slalom:        { label: 'Crusher Alley',     hint: 'Opposing pistons slam from both sides — thread the needle!' },
+    ice_spiral:           { label: 'Frozen Corkscrew',  hint: 'Elevated icy hairpins with steep ramps — feather the throttle!' },
+    moving_crumble:       { label: 'Phantom Crossing',  hint: 'Alternating moving bridges and crumbling pads — commit fast!' },
+    pendulum_bridge:      { label: 'Drift Pendulum',    hint: 'Cross swaying X & Z bridges around a sweeper rest island!' },
+    narrow_beam:          { label: 'Skyline Tightrope', hint: 'Razor-thin beams with zero guardrails — stay steady!' },
+    chaos_mix:            { label: 'Chaos Chicane',     hint: 'Crumble tiles, moving bridge & icy sweeper — stay sharp!' },
+    laser_gauntlet:       { label: 'Neon Shredder',     hint: 'HARD OBBY: Fast sweepers, crusher pistons & canyon boost!' },
+    gauntlet_tower:       { label: 'Astral Gauntlet',   hint: 'EXTREME OBBY: Ramp, crumble, pistons & ice sweeper in one run!' },
+    apex_hell:            { label: 'Sky Apex Trial',    hint: 'NIGHTMARE OBBY: Tightrope, diagonal bounce, ice crumble & crushers!' },
+    summit_finale:        { label: 'Astral Crown 300',  hint: 'STAGE 300 FINALE! Blast through the giant cassette arches to the Crown!' },
   };
+
+  const DIFF_TIERS = [
+    { maxStage: 20,  tag: 'CHILL',     stars: '★' },
+    { maxStage: 60,  tag: 'SPICY',     stars: '★★' },
+    { maxStage: 130, tag: 'HARD',      stars: '★★★' },
+    { maxStage: 220, tag: 'EXTREME',   stars: '★★★★' },
+    { maxStage: 300, tag: 'NIGHTMARE', stars: '★★★★★' },
+  ];
+
+  function getDiffTier(stageNum) {
+    for (let i = 0; i < DIFF_TIERS.length; i++) {
+      if (stageNum <= DIFF_TIERS[i].maxStage) return DIFF_TIERS[i];
+    }
+    return DIFF_TIERS[DIFF_TIERS.length - 1];
+  }
 
   // Deterministic pseudo-random helper so every one of the 300 stages is always identical
   function seeded(n) {
@@ -60,53 +85,59 @@ window.DRIFT.Stages = (function () {
     return x - Math.floor(x);
   }
 
-  // Tiered archetype picker: unlocks harder obbies as level increases, NEVER repeats last 2 stages!
+  // Tiered archetype picker: unlocks harder obbies as level increases, NEVER repeats last 8 stages!
   const pickedHistory = [];
   function pickArchetype(idx) {
     if (idx === TOTAL_STAGES - 1) return 'summit_finale';
+    // First 20 stages: 20 COMPLETELY DIFFERENT obbies in a row so every single early stage feels brand new!
     const intro = [
-      's_curve', 'hairpin', 'boost_hops', 'slalom', 'moving_bridges', 'twin_split',
-      'crumble_alley', 'sweeper_plaza', 'ice_chicane', 'spiral_climb', 'piston_gauntlet', 'bounce_climb'
+      's_curve', 'boost_hops', 'slalom', 'moving_bridges', 'hairpin',
+      'crumble_alley', 'bounce_climb', 'twin_split', 'sweeper_plaza', 'wave_ramps',
+      'ice_chicane', 'piston_gauntlet', 'checker_leap', 'spiral_climb', 'zigzag_drift',
+      'bounce_zigzag', 'sky_stairs', 'crumble_maze', 'double_sweeper_bridge', 'mega_jump'
     ];
     if (idx < intro.length) return intro[idx];
 
     let pool;
-    if (idx < 40) {
-      // Tier 1 (Stages 13-40): Introduces Neon Zigzag & Sky Staircase
+    if (idx < 60) {
+      // Tier 2 SPICY (Stages 21-60): Rich mix of mid-tier obbies + waves, checker leap, pinball bounce, shatter labyrinth
       pool = [
-        'zigzag_drift', 'sky_stairs', 's_curve', 'hairpin', 'boost_hops', 'slalom',
-        'moving_bridges', 'twin_split', 'crumble_alley', 'sweeper_plaza', 'ice_chicane',
-        'spiral_climb', 'piston_gauntlet', 'bounce_climb'
+        'checker_leap', 'wave_ramps', 'bounce_zigzag', 'crumble_maze', 'double_sweeper_bridge',
+        'zigzag_drift', 'sky_stairs', 'moving_bridges', 'crumble_alley', 'sweeper_plaza',
+        'ice_chicane', 'spiral_climb', 'piston_gauntlet', 'bounce_climb', 'twin_split',
+        'boost_hops', 'mega_jump', 'slalom', 'hairpin'
       ];
-    } else if (idx < 100) {
-      // Tier 2 (Stages 41-100): Unlocks Shatter Spin, Glacier Crush, Hyper Launch, Chaos Chicane
+    } else if (idx < 130) {
+      // Tier 3 HARD (Stages 61-130): Drops easy curves, unlocks Crusher Alley, Frozen Corkscrew, Phantom Crossing, Shatter Spin, Glacier Crush, Chaos Chicane
       pool = [
-        'crumble_sweep', 'ice_pistons', 'mega_jump', 'chaos_mix', 'zigzag_drift', 'sky_stairs',
-        'moving_bridges', 'crumble_alley', 'sweeper_plaza', 'ice_chicane', 'spiral_climb',
-        'piston_gauntlet', 'bounce_climb', 'twin_split', 'boost_hops'
+        'piston_slalom', 'ice_spiral', 'moving_crumble', 'crumble_sweep', 'ice_pistons',
+        'chaos_mix', 'double_sweeper_bridge', 'crumble_maze', 'bounce_zigzag', 'checker_leap',
+        'wave_ramps', 'mega_jump', 'zigzag_drift', 'sky_stairs', 'moving_bridges',
+        'crumble_alley', 'sweeper_plaza', 'piston_gauntlet', 'bounce_climb', 'spiral_climb'
       ];
-    } else if (idx < 180) {
-      // Tier 3 (Stages 101-180): Unlocks Drift Pendulum & Skyline Tightrope, drops easy curves
+    } else if (idx < 220) {
+      // Tier 4 EXTREME (Stages 131-220): Unlocks Neon Shredder, Skyline Tightrope, Drift Pendulum, Astral Gauntlet
       pool = [
-        'pendulum_bridge', 'narrow_beam', 'crumble_sweep', 'ice_pistons', 'mega_jump',
-        'chaos_mix', 'zigzag_drift', 'sky_stairs', 'moving_bridges', 'crumble_alley',
-        'sweeper_plaza', 'ice_chicane', 'spiral_climb', 'piston_gauntlet', 'bounce_climb'
+        'laser_gauntlet', 'gauntlet_tower', 'narrow_beam', 'pendulum_bridge', 'piston_slalom',
+        'ice_spiral', 'moving_crumble', 'crumble_sweep', 'ice_pistons', 'chaos_mix',
+        'double_sweeper_bridge', 'crumble_maze', 'bounce_zigzag', 'checker_leap', 'wave_ramps',
+        'mega_jump', 'zigzag_drift', 'sky_stairs'
       ];
     } else {
-      // Tier 4 Master (Stages 181-299): Unlocks Astral Gauntlet & emphasizes hardest obbies!
+      // Tier 5 NIGHTMARE (Stages 221-299): Unlocks Sky Apex Trial & emphasizes the hardest multi-hazard gauntlets!
       pool = [
-        'gauntlet_tower', 'narrow_beam', 'pendulum_bridge', 'crumble_sweep', 'ice_pistons',
-        'mega_jump', 'chaos_mix', 'zigzag_drift', 'sky_stairs', 'crumble_alley',
-        'sweeper_plaza', 'piston_gauntlet', 'bounce_climb', 'moving_bridges', 'spiral_climb'
+        'apex_hell', 'gauntlet_tower', 'laser_gauntlet', 'narrow_beam', 'pendulum_bridge',
+        'moving_crumble', 'piston_slalom', 'ice_spiral', 'crumble_sweep', 'ice_pistons',
+        'chaos_mix', 'double_sweeper_bridge', 'crumble_maze', 'bounce_zigzag', 'checker_leap',
+        'mega_jump', 'wave_ramps'
       ];
     }
 
-    const prev1 = pickedHistory[idx - 1];
-    const prev2 = pickedHistory[idx - 2];
-    const startOff = Math.floor(seeded(idx * 13 + 7) * pool.length);
+    const recent = pickedHistory.slice(Math.max(0, idx - 8), idx);
+    const startOff = Math.floor(seeded(idx * 17 + 11) * pool.length);
     for (let k = 0; k < pool.length; k++) {
       const cand = pool[(startOff + k) % pool.length];
-      if (cand !== prev1 && cand !== prev2) return cand;
+      if (!recent.includes(cand)) return cand;
     }
     return pool[startOff];
   }
@@ -121,22 +152,27 @@ window.DRIFT.Stages = (function () {
     let cz = 0;
 
     for (let i = 0; i < TOTAL_STAGES; i++) {
-      const themeIdx = Math.min(THEMES.length - 1, Math.floor(i / 20));
+      // Rotate sky/atmosphere theme every 5 stages (with zone progression) so visuals constantly refresh!
+      const themeIdx = i === TOTAL_STAGES - 1
+        ? THEMES.length - 1
+        : (Math.floor(i / 5) + Math.floor(i / 20) * 2) % THEMES.length;
       const arch = pickArchetype(i);
       pickedHistory[i] = arch;
       const diff = i / (TOTAL_STAGES - 1); // 0.0 -> 1.0
       const dirSign = (seeded(i + 42) > 0.5 ? 1 : -1);
       const turnDir = cx > 42 ? -1 : cx < -42 ? 1 : dirSign;
-      const variant = Math.floor(seeded(i * 19 + 5) * 3); // 0, 1, or 2 visual/layout flavor
+      const variant = Math.floor(seeded(i * 19 + 5) * 5); // 0..4 visual/surface/prop flavor
+      const diffTier = getDiffTier(i + 1);
 
       const info = ARCHETYPE_INFO[arch];
-      const roman = i < 12 ? '' : ` ${Math.floor(i / 20) + 1}-${(i % 20) + 1}`;
+      const suffix = i < 20 ? '' : ` ${diffTier.stars}`;
       STAGE_META.push({
         num: i + 1,
-        name: i === TOTAL_STAGES - 1 ? 'Astral Crown Summit' : `${info.label}${roman}`,
+        name: i === TOTAL_STAGES - 1 ? 'Astral Crown Summit' : `${info.label}${suffix}`,
         themeIdx,
         arch,
         diff,
+        diffTier: diffTier.tag,
         turnDir,
         variant,
         hint: info.hint,
@@ -147,17 +183,17 @@ window.DRIFT.Stages = (function () {
       let dx = 0, dy = 0, dz = -92;
       switch (arch) {
         case 's_curve': {
-          const shift = 18 + Math.floor(seeded(i + 11) * 10);
+          const shift = 18 + Math.floor(seeded(i + 11) * 14);
           dx = turnDir * shift; dy = 0; dz = -92;
           break;
         }
         case 'hairpin': {
-          const shift = 30 + Math.floor(seeded(i + 13) * 12);
+          const shift = 30 + Math.floor(seeded(i + 13) * 14);
           dx = turnDir * shift; dy = 0; dz = -90;
           break;
         }
         case 'boost_hops': {
-          const hops = i >= 180 ? 5 : i >= 75 ? 4 : 3;
+          const hops = i >= 180 ? 5 : i >= 65 ? 4 : 3;
           dx = 0; dy = hops * 0.8; dz = -(hops * 36 + 26);
           break;
         }
@@ -165,7 +201,7 @@ window.DRIFT.Stages = (function () {
           dx = 0; dy = 0; dz = -104;
           break;
         case 'moving_bridges': {
-          const count = i >= 180 ? 5 : i >= 80 ? 4 : 3;
+          const count = i >= 180 ? 5 : i >= 70 ? 4 : 3;
           dx = 0; dy = 0; dz = -(14 + count * 24.5 + 24);
           break;
         }
@@ -173,12 +209,12 @@ window.DRIFT.Stages = (function () {
           dx = 0; dy = 0; dz = -118;
           break;
         case 'crumble_alley': {
-          const rows = i >= 180 ? 11 : i >= 75 ? 9 : 7;
+          const rows = i >= 180 ? 11 : i >= 65 ? 9 : 7;
           dx = 0; dy = 0; dz = -(14 + rows * 10 + 22);
           break;
         }
         case 'sweeper_plaza': {
-          const numSweep = i >= 160 ? 4 : i >= 70 ? 3 : 2;
+          const numSweep = i >= 160 ? 4 : i >= 65 ? 3 : 2;
           dx = 0; dy = 0; dz = -(22 + numSweep * 34 + 8);
           break;
         }
@@ -191,38 +227,78 @@ window.DRIFT.Stages = (function () {
           dx = 0; dy = 12; dz = -112;
           break;
         case 'piston_gauntlet': {
-          const count = i >= 160 ? 7 : i >= 70 ? 6 : 5;
+          const count = i >= 160 ? 7 : i >= 65 ? 6 : 5;
           dx = 0; dy = 0; dz = -(26 + count * 18 + 8);
           break;
         }
         case 'bounce_climb': {
-          const pads = i >= 180 ? 5 : i >= 80 ? 4 : 3;
+          const pads = i >= 180 ? 5 : i >= 70 ? 4 : 3;
           dx = 0; dy = pads * 3; dz = -(pads * 34 + 24);
           break;
         }
         case 'zigzag_drift': {
-          const segs = i >= 140 ? 4 : 3;
+          const segs = i >= 130 ? 4 : 3;
           dx = (segs % 2 === 1) ? turnDir * 22 : 0;
           dy = 0;
           dz = -(16 + segs * 34 + 24);
           break;
         }
         case 'sky_stairs': {
-          const steps = i >= 150 ? 3 : 2;
+          const steps = i >= 130 ? 3 : 2;
           dx = 0; dy = steps * 4; dz = -(14 + steps * 48 + 8);
+          break;
+        }
+        case 'checker_leap': {
+          const hops = i >= 170 ? 5 : i >= 65 ? 4 : 3;
+          dx = 0; dy = hops * 1.0; dz = -(16 + hops * 34 + 22);
+          break;
+        }
+        case 'wave_ramps': {
+          const waves = i >= 150 ? 3 : 2;
+          dx = 0; dy = 0; dz = -(14 + waves * 52 + 16);
+          break;
+        }
+        case 'bounce_zigzag': {
+          const hops = i >= 160 ? 4 : 3;
+          dx = (hops % 2 === 1) ? turnDir * 14 : 0;
+          dy = hops * 2.5;
+          dz = -(16 + hops * 34 + 22);
+          break;
+        }
+        case 'crumble_maze': {
+          const segs = i >= 160 ? 4 : 3;
+          dx = 0; dy = 0; dz = -(14 + segs * 30 + 20);
+          break;
+        }
+        case 'double_sweeper_bridge': {
+          const pairs = i >= 160 ? 3 : 2;
+          dx = 0; dy = 0; dz = -(16 + pairs * 46 + 16);
           break;
         }
         case 'crumble_sweep':
           dx = 0; dy = 0; dz = -150;
           break;
         case 'ice_pistons': {
-          const count = i >= 170 ? 6 : 5;
+          const count = i >= 150 ? 7 : 5;
           dx = 0; dy = 0; dz = -(28 + count * 19 + 8);
           break;
         }
         case 'mega_jump': {
-          const jumps = i >= 180 ? 3 : 2;
+          const jumps = i >= 160 ? 3 : 2;
           dx = 0; dy = jumps * 1.5; dz = -(jumps * 66 + 30);
+          break;
+        }
+        case 'piston_slalom': {
+          const pairs = i >= 160 ? 6 : 4;
+          dx = 0; dy = 0; dz = -(24 + pairs * 22 + 14);
+          break;
+        }
+        case 'ice_spiral':
+          dx = 0; dy = 12; dz = -124;
+          break;
+        case 'moving_crumble': {
+          const cycles = i >= 170 ? 3 : 2;
+          dx = 0; dy = 0; dz = -(14 + cycles * 52 + 18);
           break;
         }
         case 'pendulum_bridge':
@@ -234,8 +310,14 @@ window.DRIFT.Stages = (function () {
         case 'chaos_mix':
           dx = 0; dy = 0; dz = -130;
           break;
+        case 'laser_gauntlet':
+          dx = 0; dy = 1.5; dz = -168;
+          break;
         case 'gauntlet_tower':
           dx = 0; dy = 5; dz = -160;
+          break;
+        case 'apex_hell':
+          dx = 0; dy = 5; dz = -182;
           break;
         case 'summit_finale':
           dx = 0; dy = 6; dz = -136;
@@ -324,15 +406,23 @@ window.DRIFT.Stages = (function () {
       const variant = meta.variant;
 
       // Progressive width & speed scaling across 300 stages:
-      // Stage 1: wide 17u -> Stage 150: ~12u -> Stage 300: razor-sharp 8.0u!
-      const roadW = Math.max(8.0, Math.round((17.0 - diff * 9.0) * 2) / 2);
-      const speedMul = 1.0 + diff * 1.15;
-      // Guardrails fade out as you climb: early safe -> mid partial -> high zero guardrails!
-      const curbSafe = diff < 0.38 ? 'LR' : (diff < 0.58 && variant === 0 ? 'LR' : '');
+      // Stage 1: wide 16.5u -> Stage 100: ~11.5u -> Stage 200: ~8.5u -> Stage 300: razor-sharp 6.8u!
+      const roadW = Math.max(6.8, Math.round((16.5 - Math.pow(diff, 0.85) * 9.7) * 2) / 2);
+      const speedMul = 1.0 + diff * 1.55;
+      // Guardrails fade out quickly as difficulty climbs: early safe -> mid partial -> high ZERO guardrails!
+      const curbSafe = diff < 0.22 ? 'LR' : (diff < 0.40 && variant === 0 ? 'LR' : '');
 
-      // Per-stage road texture flavor so stages don't all look identical
-      const stageRoadTex = (variant === 2 && !meta.arch.includes('ice')) ? 'wood' : theme.roadTex;
+      // Per-stage road texture & neon rail flavor so every stage looks visually distinct!
+      const neonPalette = [0xff9a76, 0x7ef2c8, 0xff7eb3, 0xffd166, 0xb99aff, 0x6ce5ff];
+      const stageNeon = neonPalette[(idx * 3 + variant) % neonPalette.length];
+      let stageRoadTex = theme.roadTex;
+      if (!meta.arch.includes('ice')) {
+        if (variant === 1) stageRoadTex = 'asphalt_night';
+        else if (variant === 2) stageRoadTex = 'wood';
+        else if (variant === 3 && diff > 0.15) stageRoadTex = 'asphalt_night';
+      }
       const stageRoadTint = stageRoadTex === 'wood' ? 0xffffff : theme.roadTint;
+      const showNeonRails = (variant === 1 || variant === 3 || diff > 0.45);
 
       const group = new THREE.Group();
       worldGroup.add(group);
@@ -371,9 +461,15 @@ window.DRIFT.Stages = (function () {
         group.add(mesh);
 
         if (!o.noTrim && !o.crumble && !o.moving) {
-          const trimMat = new THREE.MeshStandardMaterial({ color: 0x4a3b5c, roughness: 0.9 });
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, w - 0.8), 0.7, Math.max(1, d - 0.8)), trimMat);
-          trim.position.set(x, topY + yVisualShift - thickness - 0.35, z);
+          const trimCol = showNeonRails ? stageNeon : 0x4a3b5c;
+          const trimMat = new THREE.MeshStandardMaterial({
+            color: trimCol,
+            emissive: showNeonRails ? trimCol : 0x000000,
+            emissiveIntensity: showNeonRails ? 0.45 : 0,
+            roughness: showNeonRails ? 0.35 : 0.9,
+          });
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, w - 0.5), 0.55, Math.max(1, d - 0.5)), trimMat);
+          trim.position.set(x, topY + yVisualShift - thickness - 0.28, z);
           group.add(trim);
         }
 
@@ -406,7 +502,7 @@ window.DRIFT.Stages = (function () {
           vx: 0, vz: 0,
           crumbleState: 'solid',
           crumbleTimer: 0,
-          crumbleDelay: Math.max(0.45, 1.15 - diff * 0.62),
+          crumbleDelay: Math.max(0.40, 1.15 - diff * 0.75),
         };
         chunk.surfaces.push(surf);
         if (o.curbs) addCurbs(x, topY, z, w, d, o.curbs);
@@ -856,7 +952,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'boost_hops': {
-          const hops = idx >= 180 ? 5 : idx >= 75 ? 4 : 3;
+          const hops = idx >= 180 ? 5 : idx >= 65 ? 4 : 3;
           let curZ = sz;
           let curY = sy;
           const deckW = Math.max(9.5, roadW + 1);
@@ -887,7 +983,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'moving_bridges': {
-          const count = idx >= 180 ? 5 : idx >= 80 ? 4 : 3;
+          const count = idx >= 180 ? 5 : idx >= 70 ? 4 : 3;
           addSpanRoad(sx, sy, sz, sz - 14, Math.max(12, roadW + 2), { curbs: curbSafe });
           const bw = Math.max(8.0, 14 - diff * 5.5);
           for (let m = 0; m < count; m++) {
@@ -925,7 +1021,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'crumble_alley': {
-          const rows = idx >= 180 ? 11 : idx >= 75 ? 9 : 7;
+          const rows = idx >= 180 ? 11 : idx >= 65 ? 9 : 7;
           const cols = idx >= 140 ? 2 : 3;
           addSpanRoad(sx, sy, sz, sz - 14, 18);
           for (let r = 0; r < rows; r++) {
@@ -941,7 +1037,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'sweeper_plaza': {
-          const numSweep = idx >= 160 ? 4 : idx >= 70 ? 3 : 2;
+          const numSweep = idx >= 160 ? 4 : idx >= 65 ? 3 : 2;
           const w = Math.max(19, 30 - diff * 8);
           const icyPlaza = diff > 0.55 && variant === 2;
           addSpanRoad(sx, sy, sz, exitDeckZ, w, { tex: icyPlaza ? 'ice' : stageRoadTex, ice: icyPlaza, curbs: curbSafe, dashes: 'z' });
@@ -986,7 +1082,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'piston_gauntlet': {
-          const count = idx >= 160 ? 7 : idx >= 70 ? 6 : 5;
+          const count = idx >= 160 ? 7 : idx >= 65 ? 6 : 5;
           const pw = Math.max(11.5, 18 - diff * 5.0);
           addSpanRoad(sx, sy, sz, exitDeckZ, pw, { dashes: 'z' });
           const cols = [0xff9a76, 0xff7eb3, 0x7ef2c8, 0xffd166, 0xb99aff, 0xff9ec4];
@@ -997,7 +1093,7 @@ window.DRIFT.Stages = (function () {
         }
 
         case 'bounce_climb': {
-          const pads = idx >= 180 ? 5 : idx >= 80 ? 4 : 3;
+          const pads = idx >= 180 ? 5 : idx >= 70 ? 4 : 3;
           let czPos = sz;
           let cyPos = sy;
           for (let b = 0; b < pads; b++) {
@@ -1013,7 +1109,7 @@ window.DRIFT.Stages = (function () {
 
         // ===== NEW ARCHETYPE 13: NEON ZIGZAG (Multi-Corner Rapid Drift Chicanes) =====
         case 'zigzag_drift': {
-          const segs = idx >= 140 ? 4 : 3;
+          const segs = idx >= 130 ? 4 : 3;
           const zw = Math.max(9.5, roadW);
           let curX = sx;
           let curZ = sz;
@@ -1037,8 +1133,8 @@ window.DRIFT.Stages = (function () {
 
         // ===== NEW ARCHETYPE 14: SKY STAIRCASE (Stacked Wooden Ramps + Elevated Decks) =====
         case 'sky_stairs': {
-          const steps = idx >= 150 ? 3 : 2;
-          const sw = Math.max(9.5, roadW);
+          const steps = idx >= 130 ? 3 : 2;
+          const sw = Math.max(9.0, roadW);
           let curZ = sz;
           let curY = sy;
           addSpanRoad(sx, curY, curZ, curZ - 14, sw + 2, { curbs: curbSafe, dashes: 'z' });
@@ -1048,14 +1144,141 @@ window.DRIFT.Stages = (function () {
             curZ -= 24;
             curY += 4;
             addSpanRoad(sx, curY, curZ, curZ - 24, sw + 2, { dashes: 'z' });
-            if (diff > 0.35) {
-              addSweeper(sx, curY, curZ - 12, sw - 2, (st % 2 === 0 ? 1 : -1) * 0.9 * speedMul, theme.accent);
+            if (diff > 0.30) {
+              addSweeper(sx, curY, curZ - 12, sw - 1.5, (st % 2 === 0 ? 1 : -1) * 1.0 * speedMul, theme.accent);
             } else {
               addBoost(sx, curY, curZ - 18, Math.min(6, sw - 2), 6, 0, -1, 46, 0);
             }
             if (st === 0) midCassette = { x: sx, y: curY, z: curZ - 12 };
             curZ -= 24;
           }
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: CHECKERBOARD LEAP (Staggered Floating Sky Islands) =====
+        case 'checker_leap': {
+          const hops = idx >= 170 ? 5 : idx >= 65 ? 4 : 3;
+          const padW = Math.max(8.5, 13.5 - diff * 4.5);
+          const offsetX = 7.0 + diff * 3.5;
+          addSpanRoad(sx, sy, sz, sz - 16, Math.max(12, roadW + 1), { curbs: curbSafe, dashes: 'z' });
+          addBoost(sx, sy, sz - 11, Math.min(7, padW - 1), 6, (tDir) * 0.22, -1, 48, 10.5);
+          let curZ = sz - 16;
+          let curY = sy;
+          for (let h = 0; h < hops; h++) {
+            const side = (h % 2 === 0 ? 1 : -1) * tDir;
+            const px = sx + side * offsetX;
+            const nextSide = (h === hops - 1) ? 0 : ((h + 1) % 2 === 0 ? 1 : -1) * tDir;
+            const nextX = sx + nextSide * offsetX;
+            const dirX = Math.max(-0.38, Math.min(0.38, (nextX - px) / 34));
+            curY += 1.0;
+            const isCrumblePad = diff > 0.55 && h % 2 === 1;
+            addSpanRoad(px, curY, curZ - 12, curZ - 34, padW, {
+              tex: isCrumblePad ? 'crumble' : (h % 2 === 0 ? 'wood' : 'asphalt_night'),
+              crumble: isCrumblePad,
+              dashes: 'z',
+            });
+            addBoost(px, curY, curZ - 29, Math.min(6.5, padW - 1.5), 6.5, dirX, -1, 49, 10.8);
+            if (diff > 0.72 && h === 1) {
+              addSweeper(px, curY, curZ - 20, padW - 2, side * 1.15 * speedMul, stageNeon);
+            }
+            if (h === 1) midCassette = { x: px, y: curY, z: curZ - 20 };
+            curZ -= 34;
+          }
+          addSpanRoad(sx, curY, curZ, exitDeckZ, Math.max(12, roadW + 2), { dashes: 'z' });
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: SKY ROLLERCOASTER (Undulating Wave Ramps + Crest Hazards) =====
+        case 'wave_ramps': {
+          const waves = idx >= 150 ? 3 : 2;
+          const ww = Math.max(9.0, roadW + 0.5);
+          let curZ = sz;
+          addSpanRoad(sx, sy, curZ, curZ - 14, ww + 2, { curbs: curbSafe, dashes: 'z' });
+          curZ -= 14;
+          for (let w = 0; w < waves; w++) {
+            addRamp(sx, curZ - 8, ww, 16, sy, sy + 4.5, '-z');
+            curZ -= 16;
+            addSpanRoad(sx, sy + 4.5, curZ, curZ - 14, ww + 1.5, { tex: w % 2 === 0 ? 'asphalt_night' : 'wood', dashes: 'z' });
+            if (diff > 0.25) {
+              addPiston(sx, sy + 4.5, curZ - 7, ww * 0.42, 2.0, 2.6, ww * 0.26, 1.45 * speedMul, w * 1.7, stageNeon);
+            }
+            if (w === 0) midCassette = { x: sx, y: sy + 4.5, z: curZ - 7 };
+            curZ -= 14;
+            addRamp(sx, curZ - 8, ww, 16, sy + 4.5, sy, '-z');
+            curZ -= 16;
+            addSpanRoad(sx, sy, curZ, curZ - 6, ww + 1.5);
+            addBoost(sx, sy, curZ - 3, Math.min(6.5, ww - 2), 4.5, 0, -1, 46, 0);
+            curZ -= 6;
+          }
+          addSpanRoad(sx, sy, curZ, exitDeckZ, ww + 2, { dashes: 'z' });
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: PINBALL SKY (Diagonal Zigzag Bounce Pads!) =====
+        case 'bounce_zigzag': {
+          const hops = idx >= 160 ? 4 : 3;
+          const bw = Math.max(10.5, roadW + 1.5);
+          let curX = sx;
+          let curY = sy;
+          let curZ = sz;
+          for (let h = 0; h < hops; h++) {
+            const nextX = (h % 2 === 0) ? (sx + tDir * 14) : sx;
+            const fwdX = (nextX - curX) * 0.92;
+            addSpanRoad(curX, curY, curZ, curZ - 20, bw, { tex: h % 2 === 0 ? stageRoadTex : 'wood', curbs: curbSafe });
+            addBounce(curX, curY, curZ - 15, 7.8, 5.8, 21.2, -29.5, fwdX);
+            if (diff > 0.65 && h > 0) {
+              addSweeper(curX, curY, curZ - 7, bw - 3, (h % 2 === 0 ? 1 : -1) * 1.1 * speedMul, 0xffd166);
+            }
+            if (h === 1) midCassette = { x: curX, y: curY, z: curZ - 8 };
+            curX = nextX;
+            curY += 2.5;
+            curZ -= 34;
+          }
+          addSpanRoad(ex, ey, curZ, exitDeckZ, Math.max(13, roadW + 2), { curbs: curbSafe });
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: SHATTER LABYRINTH (Crumble Grid + Wall S-Dividers) =====
+        case 'crumble_maze': {
+          const segs = idx >= 160 ? 4 : 3;
+          addSpanRoad(sx, sy, sz, sz - 14, 20);
+          let curZ = sz - 14;
+          for (let s = 0; s < segs; s++) {
+            const blockSide = (s % 2 === 0 ? 1 : -1) * tDir;
+            for (let r = 0; r < 3; r++) {
+              const zNear = curZ - r * 10;
+              for (let c = -1; c <= 1; c++) {
+                addSpanRoad(sx + c * 6.4, sy, zNear, zNear - 9.6, 6.1, { tex: 'crumble', crumble: true, thickness: 1.2 });
+              }
+            }
+            // Wall divider blocking 2/3 of the lane on the middle row so you must weave!
+            addWall(sx + blockSide * 3.2, sy, curZ - 15, 11.5, 2.2, 2.2, stageNeon);
+            if (s === 1) midCassette = { x: sx - blockSide * 6.4, y: sy, z: curZ - 15 };
+            curZ -= 30;
+          }
+          addSpanRoad(sx, sy, curZ, exitDeckZ, 18, { curbs: curbSafe });
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: TWIN VORTEX (Counter-Rotating Dual Sweeper Arenas) =====
+        case 'double_sweeper_bridge': {
+          const pairs = idx >= 160 ? 3 : 2;
+          const arenaW = Math.max(18, 25 - diff * 5);
+          const neckW = Math.max(7.2, roadW - 1.0);
+          let curZ = sz;
+          addSpanRoad(sx, sy, curZ, curZ - 16, Math.max(12, roadW + 1), { dashes: 'z' });
+          curZ -= 16;
+          for (let p = 0; p < pairs; p++) {
+            const icy = diff > 0.60 && p % 2 === 1;
+            addSpanRoad(sx, sy, curZ, curZ - 36, arenaW, { tex: icy ? 'ice' : 'asphalt_night', ice: icy });
+            addSweeper(sx - arenaW * 0.14, sy, curZ - 11, arenaW * 0.62, 1.15 * speedMul, 0xff7eb3);
+            addSweeper(sx + arenaW * 0.14, sy, curZ - 25, arenaW * 0.62, -1.2 * speedMul, 0x7ef2c8);
+            if (p === 0) midCassette = { x: sx, y: sy, z: curZ - 18 };
+            curZ -= 36;
+            addSpanRoad(sx, sy, curZ, curZ - 10, neckW, { tex: 'wood', dashes: 'z' });
+            curZ -= 10;
+          }
+          addSpanRoad(sx, sy, curZ, exitDeckZ, Math.max(12, roadW + 1), { dashes: 'z' });
           break;
         }
 
@@ -1087,7 +1310,7 @@ window.DRIFT.Stages = (function () {
 
         // ===== NEW ARCHETYPE 16: GLACIER CRUSH (Slippery Ice + Sliding Pistons) =====
         case 'ice_pistons': {
-          const count = idx >= 170 ? 6 : 5;
+          const count = idx >= 150 ? 7 : 5;
           const pw = Math.max(12, 17.5 - diff * 4.5);
           addSpanRoad(sx, sy, sz, exitDeckZ, pw, { tex: 'ice', ice: true, curbs: diff < 0.5 ? 'LR' : '' });
           const cols = [0x7ef2c8, 0xff7eb3, 0xffd166, 0xb99aff];
@@ -1099,10 +1322,10 @@ window.DRIFT.Stages = (function () {
 
         // ===== NEW ARCHETYPE 17: HYPER LAUNCH (Double-Boost Ramp Mega Gaps) =====
         case 'mega_jump': {
-          const jumps = idx >= 180 ? 3 : 2;
+          const jumps = idx >= 160 ? 3 : 2;
           let curZ = sz;
           let curY = sy;
-          const jw = Math.max(10, roadW + 1);
+          const jw = Math.max(9.5, roadW + 1);
           for (let j = 0; j < jumps; j++) {
             addSpanRoad(sx, curY, curZ, curZ - 26, jw, { dashes: 'z' });
             addBoost(sx, curY, curZ - 16, Math.min(7, jw - 2.5), 9, 0, -1, 56, 0);
@@ -1113,6 +1336,75 @@ window.DRIFT.Stages = (function () {
             curY += 1.5;
           }
           addSpanRoad(sx, curY, curZ, exitDeckZ, Math.max(12, roadW + 2), { dashes: 'z' });
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: CRUSHER ALLEY (Opposing Left+Right Slamming Pistons!) =====
+        case 'piston_slalom': {
+          const pairs = idx >= 160 ? 6 : 4;
+          const pw = Math.max(12.5, 17.5 - diff * 4.2);
+          const icyFloor = diff > 0.50;
+          addSpanRoad(sx, sy, sz, exitDeckZ, pw, { tex: icyFloor ? 'ice' : 'asphalt_night', ice: icyFloor, dashes: 'z' });
+          const cols = [0xff7eb3, 0x7ef2c8, 0xffd166, 0xb99aff];
+          for (let p = 0; p < pairs; p++) {
+            const pz = sz - 22 - p * 22;
+            const col = cols[p % cols.length];
+            const spd = (1.55 + (p % 2) * 0.25) * speedMul;
+            const ph = p * 1.3;
+            const jawW = pw * 0.34;
+            const amp = pw * 0.16;
+            addPiston(sx - pw * 0.30, sy, pz, jawW, 2.3, 3.2, amp, spd, ph, col);
+            addPiston(sx + pw * 0.30, sy, pz, jawW, 2.3, 3.2, amp, spd, ph + Math.PI, col);
+          }
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: FROZEN CORKSCREW (Elevated Icy Spiral + Sweeper!) =====
+        case 'ice_spiral': {
+          const rw = Math.max(10.0, roadW);
+          addSpanRoad(sx, sy, sz, sz - 14, rw + 3, { tex: 'ice', ice: true, yLayer: 0 });
+          addRamp(sx, sz - 27, rw, 26, sy, sy + 6, '-z');
+          const sideDist = 36;
+          const sideX = tDir * sideDist;
+          addSpanRoad(sx + sideX / 2, sy + 6, sz - 40, sz - 58, sideDist + rw + 3, { tex: 'ice', ice: true, yLayer: 0 });
+          addTurnSign(sx, sy + 6, sz - 57, 0, 0x7ef2c8);
+          addSpanRoad(sx + sideX, sy + 6, sz - 58, sz - 94, rw + 2, { tex: 'ice', ice: true, dashes: 'z', yLayer: 1 });
+          addSweeper(sx + sideX, sy + 6, sz - 74, rw - 1.5, -tDir * 1.15 * speedMul, 0xff7eb3);
+          const rampSpan = sideDist - (rw + 2) / 2 - (rw + 3) / 2;
+          const rampCenterX = sx + tDir * ((rw + 3) / 2 + rampSpan / 2);
+          addRamp(rampCenterX, sz - 86, rampSpan, rw, sy + 6, sy + 12, tDir > 0 ? '-x' : '+x');
+          addSpanRoad(sx, sy + 12, sz - 78, exitDeckZ, rw + 3, { tex: 'ice', ice: true, yLayer: 0 });
+          midCassette = { x: sx + sideX, y: sy + 6, z: sz - 66 };
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: PHANTOM CROSSING (Alternating Moving Bridges + Crumble Pads) =====
+        case 'moving_crumble': {
+          const cycles = idx >= 170 ? 3 : 2;
+          const bw = Math.max(7.6, 12.0 - diff * 3.8);
+          let curZ = sz;
+          addSpanRoad(sx, sy, curZ, curZ - 14, 15);
+          curZ -= 14;
+          for (let cy = 0; cy < cycles; cy++) {
+            addSpanRoad(sx, sy, curZ, curZ - 22, bw, {
+              tex: 'wood', moving: true, moveAxis: 'x',
+              moveAmp: 7.5 + diff * 4.5,
+              moveSpeed: (1.05 + cy * 0.14) * speedMul,
+              movePhase: cy * 2.2,
+            });
+            curZ -= 22;
+            const cols = diff > 0.65 ? 2 : 3;
+            for (let r = 0; r < 3; r++) {
+              const zNear = curZ - r * 10;
+              for (let c = 0; c < cols; c++) {
+                const cxOff = (c - (cols - 1) / 2) * 6.4;
+                addSpanRoad(sx + cxOff, sy, zNear, zNear - 9.5, 6.1, { tex: 'crumble', crumble: true, thickness: 1.2 });
+              }
+            }
+            if (cy === 0) midCassette = { x: sx, y: sy, z: curZ - 15 };
+            curZ -= 30;
+          }
+          addSpanRoad(sx, sy, curZ, exitDeckZ, 15);
           break;
         }
 
@@ -1173,9 +1465,28 @@ window.DRIFT.Stages = (function () {
           break;
         }
 
+        // ===== NEW ARCHETYPE: NEON SHREDDER (High-Level Sweeper + Canyon Boost + Crushers!) =====
+        case 'laser_gauntlet': {
+          const lw = Math.max(11.5, roadW + 2.5);
+          addSpanRoad(sx, sy, sz, sz - 56, lw, { tex: 'asphalt_night', dashes: 'z' });
+          addSweeper(sx, sy, sz - 22, lw - 2.5, 1.3 * speedMul, 0xff7eb3);
+          addSweeper(sx, sy, sz - 44, lw - 2.5, -1.35 * speedMul, 0x7ef2c8);
+          addRamp(sx, sz - 64, lw - 1, 16, sy, sy + 1.5, '-z');
+          addBoost(sx, sy + 1.0, sz - 69, Math.min(6.5, lw - 3), 6, 0, -1, 55, 12.2);
+          // Landing + Opposing Crushers
+          addSpanRoad(sx, sy + 1.5, sz - 92, exitDeckZ, lw + 2, { tex: 'asphalt_night', dashes: 'z' });
+          for (let p = 0; p < 3; p++) {
+            const pz = sz - 108 - p * 18;
+            addPiston(sx - lw * 0.32, sy + 1.5, pz, lw * 0.34, 2.3, 3.0, lw * 0.16, 1.65 * speedMul, p * 1.4, 0xffd166);
+            addPiston(sx + lw * 0.32, sy + 1.5, pz, lw * 0.34, 2.3, 3.0, lw * 0.16, 1.65 * speedMul, p * 1.4 + Math.PI, 0xff7eb3);
+          }
+          midCassette = { x: sx, y: sy + 1.5, z: sz - 99 };
+          break;
+        }
+
         // ===== NEW ARCHETYPE 21: ASTRAL GAUNTLET (Master Multi-Hazard Tower) =====
         case 'gauntlet_tower': {
-          const gw = Math.max(10, roadW + 1);
+          const gw = Math.max(9.5, roadW + 1);
           addSpanRoad(sx, sy, sz, sz - 14, 16);
           addRamp(sx, sz - 26, gw, 24, sy, sy + 5, '-z');
           // Crumble sprint at y+5
@@ -1187,12 +1498,37 @@ window.DRIFT.Stages = (function () {
           }
           // Piston bridge at y+5
           addSpanRoad(sx, sy + 5, sz - 68, sz - 108, 13, { dashes: 'z' });
-          addPiston(sx, sy + 5, sz - 80, 5.4, 2.2, 3.0, 3.8, 1.7 * speedMul, 0.3, 0xff7eb3);
-          addPiston(sx, sy + 5, sz - 98, 5.4, 2.2, 3.0, 3.8, 1.8 * speedMul, 2.1, 0x7ef2c8);
+          addPiston(sx, sy + 5, sz - 80, 5.4, 2.2, 3.0, 3.8, 1.75 * speedMul, 0.3, 0xff7eb3);
+          addPiston(sx, sy + 5, sz - 98, 5.4, 2.2, 3.0, 3.8, 1.85 * speedMul, 2.1, 0x7ef2c8);
           midCassette = { x: sx, y: sy + 5, z: sz - 89 };
           // Ice Double-Sweeper Finale
           addSpanRoad(sx, sy + 5, sz - 108, exitDeckZ, 22, { tex: 'ice', ice: true });
-          addSweeper(sx, sy + 5, sz - 128, 18, 1.25 * speedMul, 0xffd166);
+          addSweeper(sx, sy + 5, sz - 128, 18, 1.3 * speedMul, 0xffd166);
+          break;
+        }
+
+        // ===== NEW ARCHETYPE: SKY APEX TRIAL (NIGHTMARE HIGH-LEVEL GAUNTLET!) =====
+        case 'apex_hell': {
+          // 1) Razor-thin tightrope
+          addSpanRoad(sx, sy, sz, sz - 14, 14);
+          addSpanRoad(sx, sy, sz - 14, sz - 48, 6.4, { tex: 'wood', dashes: 'z' });
+          // 2) Bounce launch up +5
+          addSpanRoad(sx, sy, sz - 48, sz - 62, 12, { tex: 'asphalt_night' });
+          addBounce(sx, sy, sz - 57, 7.2, 5.5, 23.0, -29.0, 0);
+          // 3) Elevated landing + narrow 2-column crumble bridge
+          addSpanRoad(sx, sy + 5, sz - 76, sz - 92, 13, { tex: 'asphalt_night' });
+          for (let r = 0; r < 3; r++) {
+            const zNear = sz - 92 - r * 10;
+            for (let c = -1; c <= 1; c += 2) {
+              addSpanRoad(sx + c * 3.3, sy + 5, zNear, zNear - 9.5, 5.8, { tex: 'crumble', crumble: true, thickness: 1.2 });
+            }
+          }
+          // 4) Icy opposing crusher + fast sweeper finale!
+          addSpanRoad(sx, sy + 5, sz - 122, exitDeckZ, 18, { tex: 'ice', ice: true });
+          addPiston(sx - 5.5, sy + 5, sz - 134, 5.8, 2.3, 3.0, 2.8, 1.85 * speedMul, 0.2, 0xff7eb3);
+          addPiston(sx + 5.5, sy + 5, sz - 134, 5.8, 2.3, 3.0, 2.8, 1.85 * speedMul, Math.PI + 0.2, 0x7ef2c8);
+          addSweeper(sx, sy + 5, sz - 156, 15.5, 1.45 * speedMul, 0xffd166);
+          midCassette = { x: sx, y: sy + 5, z: sz - 84 };
           break;
         }
 
