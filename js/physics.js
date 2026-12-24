@@ -251,26 +251,34 @@ window.DRIFT.Physics = (function () {
         }
       }
 
-      // Gravity & Integrate position
+      // Gravity & Integrate position (track prevY for anti-tunneling!)
+      const prevX = state.x;
+      const prevY = state.y;
+      const prevZ = state.z;
       state.vy -= GRAVITY * dt;
       state.x += state.vx * dt;
       state.y += state.vy * dt;
       state.z += state.vz * dt;
 
-      // Surface collision detection
+      // Swept Surface Collision Detection (prevents falling through OR clipping inside roads!)
       let bestSurf = null;
       let bestY = -Infinity;
       for (let i = 0; i < world.surfaces.length; i++) {
         const s = world.surfaces[i];
         const sy = getSurfaceHeightAt(s, state.x, state.z);
-        if (sy !== null && sy <= state.y + 1.55 && sy > bestY) {
+        if (sy === null) continue;
+        // Accept surface if car was near/above it before this step OR within step-up tolerance
+        const wasAboveOrNear = prevY >= sy - 0.95;
+        const withinStepUp = sy <= state.y + 1.45;
+        if ((wasAboveOrNear || withinStepUp) && sy > bestY) {
           bestY = sy;
           bestSurf = s;
         }
       }
 
-      const snapMargin = state.grounded ? 0.65 : 0.38;
-      if (bestSurf && state.y <= bestY + snapMargin && state.vy <= 1.5) {
+      const snapMargin = state.grounded ? 0.65 : 0.42;
+      const crossedDownward = bestSurf && prevY >= bestY - 0.95 && state.y <= bestY + snapMargin && state.vy <= 1.5;
+      if (bestSurf && (crossedDownward || (state.y <= bestY + snapMargin && state.y >= bestY - 1.5 && state.vy <= 1.5))) {
         if (!state.grounded && state.vy < -8) {
           state.pitchVisual = -0.11;
         }
@@ -290,6 +298,31 @@ window.DRIFT.Physics = (function () {
       } else {
         state.grounded = false;
         state.onIce = false;
+      }
+
+      // Solid Side-Face Collision for Road Slabs (so car can NEVER clip inside the side of a raised road!)
+      for (let i = 0; i < world.surfaces.length; i++) {
+        const s = world.surfaces[i];
+        if (s.type === 'ramp') continue;
+        if (s.type === 'crumble' && s.crumbleState === 'fallen') continue;
+        const thick = s.thickness || 2.0;
+        // Only collide with side faces when car is strictly BELOW the driving top surface
+        if (state.y >= s.y - 0.45 || state.y + 1.35 <= s.y - thick) continue;
+        const hw = s.w / 2 + CAR_RADIUS * 0.85;
+        const hd = s.d / 2 + CAR_RADIUS * 0.85;
+        const dx = state.x - s.x;
+        const dz = state.z - s.z;
+        if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+          const penX = hw - Math.abs(dx);
+          const penZ = hd - Math.abs(dz);
+          if (penX < penZ) {
+            state.x += dx > 0 ? penX : -penX;
+            if ((dx > 0 && state.vx < 0) || (dx < 0 && state.vx > 0)) state.vx *= -0.15;
+          } else {
+            state.z += dz > 0 ? penZ : -penZ;
+            if ((dz > 0 && state.vz < 0) || (dz < 0 && state.vz > 0)) state.vz *= -0.15;
+          }
+        }
       }
 
       // Smooth Wall/Curb Sliding (no wild pinball bounce!)
