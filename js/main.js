@@ -4,7 +4,10 @@
   const SAVE_KEY = 'lofi_drift_obby_v2';
 
   // ===== SETTINGS & PERSISTENT SAVE =====
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  let isTouchDevice =
+    ('ontouchstart' in window) ||
+    (navigator.maxTouchPoints > 0) ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const settings = {
     musicVol: 72,
     sfxVol: 60,
@@ -12,6 +15,8 @@
     graphics: isTouchDevice ? 'medium' : 'high',
     camera: 0,
     touch: 'auto', // 'auto' | 'on' | 'off'
+    btnScale: 100, // 70..140 (%)
+    pedalScale: 100, // 70..140 (%)
   };
 
   let savedHighestStage = 0; // maxUnlockedStage: 0 = only Stage 1 unlocked!
@@ -146,6 +151,10 @@
   const curSunCol = new THREE.Color(initialTheme.sunColor);
 
   const input = { forward: false, backward: false, left: false, right: false, drift: false };
+  const keyboardInput = { forward: false, backward: false, left: false, right: false, drift: false };
+  const touchBindings = new Map();
+  const pointerBindings = new Map();
+  const touchPadMap = new Map();
   const camPos = new THREE.Vector3(0, 6, 12);
   const camLook = new THREE.Vector3(0, 1, -4);
 
@@ -218,6 +227,16 @@
     const rem = sec % 60;
     return `${String(mins).padStart(2, '0')}:${rem < 10 ? '0' : ''}${rem.toFixed(1)}`;
   }
+
+  function applyControlScales() {
+    const b = Math.max(70, Math.min(140, Number(settings.btnScale) || 100));
+    const p = Math.max(70, Math.min(140, Number(settings.pedalScale) || 100));
+    settings.btnScale = b;
+    settings.pedalScale = p;
+    document.documentElement.style.setProperty('--btn-scale', (b / 100).toFixed(2));
+    document.documentElement.style.setProperty('--pedal-scale', (p / 100).toFixed(2));
+  }
+  applyControlScales();
 
   function updateTouchVisibility() {
     const show = settings.touch === 'on' || (settings.touch === 'auto' && isTouchDevice);
@@ -318,13 +337,28 @@
     }
   }
 
+  function syncTouchInput() {
+    const activeTouchKeys = new Set(touchBindings.values());
+    const activePointerKeys = new Set(pointerBindings.values());
+    const keys = ['forward', 'backward', 'left', 'right', 'drift'];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const padPressed = activeTouchKeys.has(k) || activePointerKeys.has(k);
+      input[k] = keyboardInput[k] || padPressed;
+      const el = touchPadMap.get(k);
+      if (el) el.classList.toggle('pressed', padPressed);
+    }
+  }
+
   function clearInputs() {
-    input.forward = false;
-    input.backward = false;
-    input.left = false;
-    input.right = false;
-    input.drift = false;
-    document.querySelectorAll('.touch-pad.pressed').forEach((el) => el.classList.remove('pressed'));
+    touchBindings.clear();
+    pointerBindings.clear();
+    keyboardInput.forward = false;
+    keyboardInput.backward = false;
+    keyboardInput.left = false;
+    keyboardInput.right = false;
+    keyboardInput.drift = false;
+    syncTouchInput();
   }
 
   function isAnyModalOpen() {
@@ -388,9 +422,13 @@
   const setMusicVol = document.getElementById('set-music-vol');
   const setSfxVol = document.getElementById('set-sfx-vol');
   const setSteerSens = document.getElementById('set-steer-sens');
+  const setBtnScale = document.getElementById('set-btn-scale');
+  const setPedalScale = document.getElementById('set-pedal-scale');
   const valMusicVol = document.getElementById('val-music-vol');
   const valSfxVol = document.getElementById('val-sfx-vol');
   const valSteerSens = document.getElementById('val-steer-sens');
+  const valBtnScale = document.getElementById('val-btn-scale');
+  const valPedalScale = document.getElementById('val-pedal-scale');
 
   function syncSettingsUI() {
     setMusicVol.value = settings.musicVol;
@@ -399,6 +437,14 @@
     valSfxVol.textContent = `${settings.sfxVol}%`;
     setSteerSens.value = settings.steerSens;
     valSteerSens.textContent = `${(settings.steerSens / 100).toFixed(1)}x`;
+    if (setBtnScale && valBtnScale) {
+      setBtnScale.value = settings.btnScale;
+      valBtnScale.textContent = `${settings.btnScale}%`;
+    }
+    if (setPedalScale && valPedalScale) {
+      setPedalScale.value = settings.pedalScale;
+      valPedalScale.textContent = `${settings.pedalScale}%`;
+    }
 
     document.querySelectorAll('#seg-graphics .seg-btn').forEach((b) =>
       b.classList.toggle('active', b.dataset.val === settings.graphics)
@@ -411,6 +457,24 @@
     );
   }
   syncSettingsUI();
+
+  if (setBtnScale) {
+    setBtnScale.addEventListener('input', () => {
+      settings.btnScale = Number(setBtnScale.value);
+      if (valBtnScale) valBtnScale.textContent = `${settings.btnScale}%`;
+      applyControlScales();
+      writeSave();
+    });
+  }
+
+  if (setPedalScale) {
+    setPedalScale.addEventListener('input', () => {
+      settings.pedalScale = Number(setPedalScale.value);
+      if (valPedalScale) valPedalScale.textContent = `${settings.pedalScale}%`;
+      applyControlScales();
+      writeSave();
+    });
+  }
 
   setMusicVol.addEventListener('input', () => {
     settings.musicVol = Number(setMusicVol.value);
@@ -586,51 +650,166 @@
 
   btnFreeExplore.addEventListener('click', () => victoryOverlay.classList.add('hidden'));
 
-  // Unlock audio on first touch/click anywhere (important for iPhone Safari!)
-  window.addEventListener('pointerdown', () => audio.init(), { once: true });
+  // Unlock audio & auto-detect touch on first interaction (important for iPhone/iPad Safari & Android!)
+  const unlockAudioSafe = () => {
+    try { audio.init(); } catch (_) {}
+  };
+  window.addEventListener('pointerdown', unlockAudioSafe, { once: true });
+  window.addEventListener('touchstart', () => {
+    unlockAudioSafe();
+    if (!isTouchDevice) {
+      isTouchDevice = true;
+      updateTouchVisibility();
+    }
+  }, { passive: true, once: true });
 
-  // ===== UNIVERSAL MULTI-TOUCH CONTROLS =====
-  function bindTouchPad(id, keyName) {
-    const el = document.getElementById(id);
+  // ===== UNIVERSAL MULTI-TOUCH & POINTER CONTROLS (Android, iPhone, iPad, Desktop) =====
+  const touchPadDefs = [
+    { id: 'touch-left-btn', key: 'left' },
+    { id: 'touch-right-btn', key: 'right' },
+    { id: 'touch-gas-btn', key: 'forward' },
+    { id: 'touch-brake-btn', key: 'backward' },
+    { id: 'touch-drift-btn', key: 'drift' },
+  ];
+
+  function findPadKeyAt(clientX, clientY, slop) {
+    const pad = slop || 0;
+    for (let i = 0; i < touchPadDefs.length; i++) {
+      const def = touchPadDefs[i];
+      const el = touchPadMap.get(def.key);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (
+        clientX >= r.left - pad &&
+        clientX <= r.right + pad &&
+        clientY >= r.top - pad &&
+        clientY <= r.bottom + pad
+      ) {
+        return def.key;
+      }
+    }
+    return null;
+  }
+
+  function isNearPad(keyName, clientX, clientY, slop) {
+    const el = touchPadMap.get(keyName);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    return (
+      clientX >= r.left - slop &&
+      clientX <= r.right + slop &&
+      clientY >= r.top - slop &&
+      clientY <= r.bottom + slop
+    );
+  }
+
+  function pruneEndedTouches(touchList) {
+    const liveIds = new Set();
+    if (touchList) {
+      for (let i = 0; i < touchList.length; i++) {
+        liveIds.add(touchList[i].identifier);
+      }
+    }
+    for (const id of Array.from(touchBindings.keys())) {
+      if (!liveIds.has(id)) touchBindings.delete(id);
+    }
+  }
+
+  if (touchControlsEl) {
+    touchControlsEl.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  touchPadDefs.forEach((def) => {
+    const el = document.getElementById(def.id);
     if (!el) return;
-    const activePointers = new Set();
+    touchPadMap.set(def.key, el);
 
-    const release = (e) => {
-      activePointers.delete(e.pointerId);
-      if (activePointers.size === 0) {
-        input[keyName] = false;
-        el.classList.remove('pressed');
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Native Touch Events for iOS Safari, iPadOS Safari & Android Chrome/WebView
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      unlockAudioSafe();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        touchBindings.set(e.changedTouches[i].identifier, def.key);
+      }
+      pruneEndedTouches(e.touches);
+      syncTouchInput();
+    }, { passive: false });
+
+    el.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (!touchBindings.has(t.identifier)) continue;
+        const currentKey = touchBindings.get(t.identifier);
+        const overKey = findPadKeyAt(t.clientX, t.clientY, 4);
+        if (overKey) {
+          touchBindings.set(t.identifier, overKey);
+        } else if (!isNearPad(currentKey, t.clientX, t.clientY, 36)) {
+          touchBindings.delete(t.identifier);
+        }
+      }
+      pruneEndedTouches(e.touches);
+      syncTouchInput();
+    }, { passive: false });
+
+    const onTouchEnd = (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        touchBindings.delete(e.changedTouches[i].identifier);
+      }
+      pruneEndedTouches(e.touches);
+      syncTouchInput();
+    };
+    el.addEventListener('touchend', onTouchEnd, { passive: false });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+    // Mouse / Pen fallback (desktop with Touch Controls ON, or iPad trackpad/stylus)
+    const releasePointer = (e) => {
+      if (e.pointerType === 'touch') return;
+      if (pointerBindings.delete(e.pointerId)) {
+        syncTouchInput();
       }
     };
 
     el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       e.preventDefault();
-      audio.init();
-      activePointers.add(e.pointerId);
-      input[keyName] = true;
-      el.classList.add('pressed');
+      unlockAudioSafe();
+      pointerBindings.set(e.pointerId, def.key);
+      syncTouchInput();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('lostpointercapture', release);
-  }
+    el.addEventListener('pointerup', releasePointer);
+    el.addEventListener('pointercancel', releasePointer);
+    el.addEventListener('lostpointercapture', releasePointer);
+  });
 
-  bindTouchPad('touch-left-btn', 'left');
-  bindTouchPad('touch-right-btn', 'right');
-  bindTouchPad('touch-gas-btn', 'forward');
-  bindTouchPad('touch-brake-btn', 'backward');
-  bindTouchPad('touch-drift-btn', 'drift');
+  // Safety net: prune any lifted/cancelled touches anywhere on screen so a pedal can never stick
+  const onGlobalTouchEnd = (e) => {
+    if (touchBindings.size === 0) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      touchBindings.delete(e.changedTouches[i].identifier);
+    }
+    pruneEndedTouches(e.touches);
+    syncTouchInput();
+  };
+  window.addEventListener('touchend', onGlobalTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', onGlobalTouchEnd, { passive: true });
 
   // ===== KEYBOARD CONTROLS =====
   window.addEventListener('keydown', (e) => {
     const k = e.code;
-    if (k === 'KeyW' || k === 'ArrowUp') input.forward = true;
-    if (k === 'KeyS' || k === 'ArrowDown') input.backward = true;
-    if (k === 'KeyA' || k === 'ArrowLeft') input.left = true;
-    if (k === 'KeyD' || k === 'ArrowRight') input.right = true;
+    if (k === 'KeyW' || k === 'ArrowUp') { keyboardInput.forward = true; syncTouchInput(); }
+    if (k === 'KeyS' || k === 'ArrowDown') { keyboardInput.backward = true; syncTouchInput(); }
+    if (k === 'KeyA' || k === 'ArrowLeft') { keyboardInput.left = true; syncTouchInput(); }
+    if (k === 'KeyD' || k === 'ArrowRight') { keyboardInput.right = true; syncTouchInput(); }
     if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') {
-      input.drift = true;
+      keyboardInput.drift = true;
+      syncTouchInput();
       if (playing) e.preventDefault();
     }
     if (playing && !e.repeat) {
@@ -660,11 +839,11 @@
 
   window.addEventListener('keyup', (e) => {
     const k = e.code;
-    if (k === 'KeyW' || k === 'ArrowUp') input.forward = false;
-    if (k === 'KeyS' || k === 'ArrowDown') input.backward = false;
-    if (k === 'KeyA' || k === 'ArrowLeft') input.left = false;
-    if (k === 'KeyD' || k === 'ArrowRight') input.right = false;
-    if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') input.drift = false;
+    if (k === 'KeyW' || k === 'ArrowUp') { keyboardInput.forward = false; syncTouchInput(); }
+    if (k === 'KeyS' || k === 'ArrowDown') { keyboardInput.backward = false; syncTouchInput(); }
+    if (k === 'KeyA' || k === 'ArrowLeft') { keyboardInput.left = false; syncTouchInput(); }
+    if (k === 'KeyD' || k === 'ArrowRight') { keyboardInput.right = false; syncTouchInput(); }
+    if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') { keyboardInput.drift = false; syncTouchInput(); }
   });
 
   window.addEventListener('blur', clearInputs);
@@ -672,10 +851,17 @@
     if (document.hidden) clearInputs();
   });
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  function handleResize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(w, h);
+  }
+  window.addEventListener('resize', handleResize);
+  window.addEventListener('orientationchange', () => {
+    clearInputs();
+    setTimeout(handleResize, 120);
   });
 
   renderCarPickers();
