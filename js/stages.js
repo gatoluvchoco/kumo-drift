@@ -788,18 +788,23 @@ window.DRIFT.Stages = (function () {
           const rw = Math.max(12, roadW);
           // Entry: Z[sz-14, sz+2]
           addRoad(sx, sy, sz - 6, rw + 4, 16, { curbs: curbSafe, yLayer: 0 });
-          // Ramp 1: +6y along -Z: Z[sz-42, sz-14]
+          // Ramp 1: +6y along -Z, flush from Z = sz-14 to sz-42
           addRamp(sx, sz - 28, rw, 28, sy, sy + 6, '-z');
-          // Corner 1 + Outward straight at y+6 (no blocking curbs!)
-          const sideX = tDir * 24;
-          addRoad(sx + sideX / 2, sy + 6, sz - 50, 24 + rw + 2, 16, { yLayer: 0 });
+          // Wide corner 1 + outward bridge at y+6 (spans cleanly to sideX = tDir * 38)
+          const sideDist = 38;
+          const sideX = tDir * sideDist;
+          addRoad(sx + sideX / 2, sy + 6, sz - 50, sideDist + rw + 4, 16, { yLayer: 0 });
           addTurnSign(sx, sy + 6, sz - 57, 0, 0xffd166);
-          // Upper straight at sx + sideX: Z[sz-87, sz-50], ONLY outer side curb (never blocks Ramp 2!)
+          // Upper straight at sx + sideX: Z[sz-87, sz-50], width = rw+2
           addRoad(sx + sideX, sy + 6, sz - 68.5, rw + 2, 37, { curbs: tDir > 0 ? 'R' : 'L', dashes: 'z', yLayer: 1 });
           addTurnSign(sx + sideX, sy + 6, sz - 86, 0, 0x7ef2c8);
-          // Ramp 2: +6y heading back to sx! Centered at Z = sz - 79, X spans between sx+rw/2 and sx+sideX-rw/2
-          addRamp(sx + sideX / 2, sz - 79, 24, rw, sy + 6, sy + 12, tDir > 0 ? '-x' : '+x');
-          // Summit exit at y+12: Z[sz-106, sz-71], ONLY outer side curb (never blocks Ramp 2!)
+          // Ramp 2: +6y heading back to sx, spanning EXACTLY edge-to-edge with ZERO overlap!
+          // Inner edge of upper straight = sx + tDir*(sideDist - (rw+2)/2)
+          // Inner edge of summit road    = sx + tDir*((rw+4)/2)
+          const rampSpan = sideDist - (rw + 2) / 2 - (rw + 4) / 2;
+          const rampCenterX = sx + tDir * ((rw + 4) / 2 + rampSpan / 2);
+          addRamp(rampCenterX, sz - 79, rampSpan, rw, sy + 6, sy + 12, tDir > 0 ? '-x' : '+x');
+          // Summit exit at y+12: Z[sz-106, sz-71]
           addRoad(sx, sy + 12, sz - 88.5, rw + 4, 35, { curbs: tDir > 0 ? 'L' : 'R', yLayer: 0 });
           break;
         }
