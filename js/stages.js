@@ -525,8 +525,8 @@ window.DRIFT.Stages = (function () {
         const neonStrip = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.3, 0.3), glowMat);
         neonStrip.position.set(0, 5.45, 0);
         g.add(neonStrip);
-        const line = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, 0.08, 2.0), new THREE.MeshStandardMaterial({ map: Tex.get('checker', Math.max(2, Math.round(w / 2)), 1), roughness: 0.8 }));
-        line.position.set(0, 0.04, 0);
+        const line = new THREE.Mesh(new THREE.BoxGeometry(w - 1.2, 0.08, 2.0), new THREE.MeshStandardMaterial({ map: Tex.get('checker', Math.max(2, Math.round(w / 2)), 1), roughness: 0.8 }));
+        line.position.set(0, 0.07, 0);
         g.add(line);
 
         group.add(g);
@@ -638,9 +638,9 @@ window.DRIFT.Stages = (function () {
         return false;
       }
 
-      // Guaranteed solid flat Spawn Pad under EVERY stage's start (matches road width cleanly!)
+      // Guaranteed solid flat Spawn Pad strictly BEHIND z = sz (Z[sz, sz+9]) so it NEVER overlaps the next stage's road!
       const spawnW = Math.max(12, roadW);
-      addRoad(sx, sy, sz + 2.5, spawnW, 11, { yLayer: 2 });
+      addRoad(sx, sy, sz + 4.5, spawnW, 9, { yLayer: 3 });
 
       // Checkpoint Arch at start of this stage
       addArch(sx, sy, sz, spawnW, false, checkpoints[idx]);
