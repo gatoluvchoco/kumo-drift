@@ -573,35 +573,68 @@ kbd {
   font-size: 26px;
 }
 
+.pedal-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+}
+
+.pedal-svg {
+  display: block;
+  pointer-events: none;
+}
+
+.pedal-svg-gas {
+  width: 44px;
+  height: 64px;
+}
+
+.pedal-svg-brake {
+  width: 46px;
+  height: 42px;
+}
+
+.pedal-svg-drift {
+  width: 58px;
+  height: 24px;
+}
+
 .touch-gas {
-  background: rgba(126, 242, 200, 0.28);
+  background: rgba(24, 38, 36, 0.78);
   border-color: var(--mint);
-  font-size: 14px;
-  width: 82px;
-  height: 82px;
+  color: var(--mint);
+  width: 78px;
+  height: 98px;
 }
 
 .touch-brake {
-  background: rgba(255, 107, 107, 0.28);
+  background: rgba(44, 22, 30, 0.78);
   border-color: var(--danger);
-  font-size: 13px;
-  width: 72px;
-  height: 68px;
+  color: var(--danger);
+  width: 74px;
+  height: 70px;
   align-self: flex-end;
 }
 
 .touch-drift {
-  width: 164px;
-  height: 52px;
-  font-size: 15px;
-  letter-spacing: 0.06em;
-  background: rgba(255, 126, 179, 0.3);
+  flex-direction: row;
+  gap: 8px;
+  width: 162px;
+  height: 50px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  background: rgba(46, 22, 42, 0.8);
   border-color: var(--sakura);
+  color: var(--sakura);
 }
 
 .touch-drift.charged {
-  background: rgba(255, 209, 102, 0.48);
+  background: rgba(255, 209, 102, 0.32);
   border-color: var(--gold);
+  color: var(--gold);
   box-shadow: 0 0 16px rgba(255, 209, 102, 0.65), 4px 4px 0 rgba(12, 8, 18, 0.65);
 }
 
