@@ -256,7 +256,7 @@
     const meta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
     const theme = window.DRIFT.Stages.THEMES[meta.themeIdx];
     hudStageNum.textContent = `STAGE ${meta.num} / ${world.TOTAL_STAGES}`;
-    hudThemeTag.textContent = theme.name;
+    hudThemeTag.textContent = meta.diffTier ? `${theme.name} • ${meta.diffTier}` : theme.name;
     hudStageName.textContent = meta.name;
     hudProgressFill.style.width = `${((currentStageIdx + 1) / world.TOTAL_STAGES) * 100}%`;
     hintBanner.textContent = meta.hint;
