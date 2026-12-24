@@ -42,7 +42,7 @@ window.DRIFT.Physics = (function () {
 
     function resetTo(x, y, z, yaw) {
       state.x = x;
-      state.y = y + 0.35;
+      state.y = y + 0.05;
       state.z = z;
       state.vx = 0;
       state.vy = 0;
