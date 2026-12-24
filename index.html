@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div id="game-container"></div>
@@ -138,12 +138,12 @@
     <!-- UNIVERSAL MOBILE / TABLET TOUCH CONTROLS (RACING PEDAL LOGOS) -->
     <div id="touch-controls" class="touch-controls hidden">
       <div class="touch-left">
-        <button id="touch-left-btn" class="touch-pad touch-steer" aria-label="Steer Left">◀</button>
-        <button id="touch-right-btn" class="touch-pad touch-steer" aria-label="Steer Right">▶</button>
+        <button type="button" id="touch-left-btn" class="touch-pad touch-steer" data-key="left" aria-label="Steer Left">◀</button>
+        <button type="button" id="touch-right-btn" class="touch-pad touch-steer" data-key="right" aria-label="Steer Right">▶</button>
       </div>
       <div class="touch-right">
         <!-- Handbrake / Drift Pedal Logo -->
-        <button id="touch-drift-btn" class="touch-pad touch-drift pedal-btn" aria-label="Drift">
+        <button type="button" id="touch-drift-btn" class="touch-pad touch-drift pedal-btn" data-key="drift" aria-label="Drift">
           <svg class="pedal-svg pedal-svg-drift" viewBox="0 0 64 28" fill="none" aria-hidden="true">
             <rect x="4" y="9" width="38" height="10" rx="3" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="2.5"/>
             <line x1="12" y1="14" x2="34" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
@@ -155,7 +155,7 @@
         </button>
         <div class="touch-pedals">
           <!-- Brake Pedal Logo -->
-          <button id="touch-brake-btn" class="touch-pad touch-brake pedal-btn" aria-label="Brake">
+          <button type="button" id="touch-brake-btn" class="touch-pad touch-brake pedal-btn" data-key="backward" aria-label="Brake">
             <svg class="pedal-svg pedal-svg-brake" viewBox="0 0 48 44" fill="none" aria-hidden="true">
               <rect x="20" y="2" width="8" height="10" rx="2" fill="currentColor" opacity="0.55"/>
               <rect x="6" y="10" width="36" height="30" rx="5" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="3"/>
@@ -163,9 +163,10 @@
               <line x1="12" y1="25" x2="36" y2="25" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
               <line x1="12" y1="32" x2="36" y2="32" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
+            <span class="pedal-label">BRAKE</span>
           </button>
           <!-- Accelerator / Drive Pedal Logo -->
-          <button id="touch-gas-btn" class="touch-pad touch-gas pedal-btn" aria-label="Drive">
+          <button type="button" id="touch-gas-btn" class="touch-pad touch-gas pedal-btn" data-key="forward" aria-label="Drive">
             <svg class="pedal-svg pedal-svg-gas" viewBox="0 0 44 64" fill="none" aria-hidden="true">
               <rect x="18" y="2" width="8" height="10" rx="2" fill="currentColor" opacity="0.55"/>
               <path d="M11 10 H33 C36 10 38 12 38 15 L35 55 C35 58 32 60 29 60 H15 C12 60 9 58 9 55 L6 15 C6 12 8 10 11 10 Z" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="3"/>
@@ -174,6 +175,7 @@
               <line x1="14" y1="38" x2="30" y2="38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
               <line x1="15" y1="47" x2="29" y2="47" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
+            <span class="pedal-label">DRIVE</span>
           </button>
         </div>
       </div>
@@ -275,6 +277,22 @@
           </div>
         </div>
 
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Buttons Size Scale</span>
+            <strong id="val-btn-scale">100%</strong>
+          </div>
+          <input type="range" id="set-btn-scale" min="70" max="140" step="5" value="100" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>Pedals Size Scale</span>
+            <strong id="val-pedal-scale">100%</strong>
+          </div>
+          <input type="range" id="set-pedal-scale" min="70" max="140" step="5" value="100" />
+        </div>
+
         <div class="settings-footer">
           <button id="btn-back-title" class="btn-secondary">🏠 MAIN MENU</button>
           <button id="btn-reset-save" class="btn-danger">🗑 RESET PROGRESS</button>
@@ -308,12 +326,12 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
 
   <!-- Game Modules (cache-busted so GitHub Pages always loads fresh code!) -->
-  <script src="js/textures.js?v=8"></script>
-  <script src="js/audio.js?v=8"></script>
-  <script src="js/cars.js?v=8"></script>
-  <script src="js/particles.js?v=8"></script>
-  <script src="js/stages.js?v=8"></script>
-  <script src="js/physics.js?v=8"></script>
-  <script src="js/main.js?v=8"></script>
+  <script src="js/textures.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/cars.js?v=10"></script>
+  <script src="js/particles.js?v=10"></script>
+  <script src="js/stages.js?v=10"></script>
+  <script src="js/physics.js?v=10"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>
