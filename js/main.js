@@ -1,0 +1,850 @@
+// Main Scene, 100-Stage Streaming, Universal Touch/Keyboard Controls, Settings & Saves
+(function () {
+  const container = document.getElementById('game-container');
+  const SAVE_KEY = 'lofi_drift_obby_v2';
+
+  // ===== SETTINGS & PERSISTENT SAVE =====
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const settings = {
+    musicVol: 72,
+    sfxVol: 60,
+    steerSens: 100,
+    graphics: isTouchDevice ? 'medium' : 'high',
+    camera: 0,
+    touch: 'auto', // 'auto' | 'on' | 'off'
+  };
+
+  let savedHighestStage = 0; // maxUnlockedStage: 0 = only Stage 1 unlocked!
+  let selectedCarId = 'tofu86';
+  let cassettesCollected = 0;
+  const collectedCassetteIds = new Set();
+  const clearedStages = new Set();
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data.settings) Object.assign(settings, data.settings);
+      if (typeof data.highestStage === 'number') savedHighestStage = Math.max(0, Math.min(99, data.highestStage));
+      if (data.carId) selectedCarId = data.carId;
+      if (Array.isArray(data.cleared)) data.cleared.forEach((n) => clearedStages.add(n));
+      if (typeof data.cassettes === 'number') cassettesCollected = data.cassettes;
+    } catch (e) {}
+  }
+
+  function writeSave() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        settings,
+        highestStage: savedHighestStage,
+        carId: selectedCarId,
+        cleared: Array.from(clearedStages),
+        cassettes: cassettesCollected,
+      }));
+    } catch (e) {}
+  }
+
+  loadSave();
+
+  // ===== THREE.JS SETUP =====
+  const scene = new THREE.Scene();
+  const initialTheme = window.DRIFT.Stages.THEMES[0];
+  scene.background = new THREE.Color(initialTheme.sky);
+  scene.fog = new THREE.FogExp2(initialTheme.fog, 0.0052);
+
+  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 480);
+  const renderer = new THREE.WebGLRenderer({ antialias: settings.graphics !== 'low', powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const hemiLight = new THREE.HemisphereLight(initialTheme.hemiSky, initialTheme.hemiGround, 0.92);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(initialTheme.sunColor, initialTheme.sunIntensity);
+  sunLight.position.set(45, 75, 35);
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 200;
+  const d = 62;
+  sunLight.shadow.camera.left = -d;
+  sunLight.shadow.camera.right = d;
+  sunLight.shadow.camera.top = d;
+  sunLight.shadow.camera.bottom = -d;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  const sunOrb = new THREE.Mesh(
+    new THREE.BoxGeometry(26, 26, 4),
+    new THREE.MeshBasicMaterial({ color: 0xffe9b5, fog: false })
+  );
+  scene.add(sunOrb);
+
+  function applyGraphicsQuality() {
+    const q = settings.graphics;
+    const maxDpr = q === 'high' ? 2 : q === 'medium' ? 1.5 : 1.0;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    const shadowsOn = q !== 'low';
+    renderer.shadowMap.enabled = shadowsOn;
+    sunLight.castShadow = shadowsOn;
+    const sz = q === 'high' ? 1024 : 512;
+    if (sunLight.shadow.mapSize.width !== sz) {
+      sunLight.shadow.mapSize.width = sz;
+      sunLight.shadow.mapSize.height = sz;
+      if (sunLight.shadow.map) {
+        sunLight.shadow.map.dispose();
+        sunLight.shadow.map = null;
+      }
+    }
+  }
+  applyGraphicsQuality();
+
+  // ===== WORLD, PARTICLES, AUDIO, CAR & PHYSICS =====
+  const world = window.DRIFT.Stages.buildWorld(scene);
+  const particles = window.DRIFT.Particles.createSystem(scene);
+  const audio = window.DRIFT.Audio;
+  const physics = window.DRIFT.Physics.createController(world, particles, audio);
+
+  audio.setMusicVolume(settings.musicVol / 100);
+  audio.setSfxVolume(settings.sfxVol / 100);
+  physics.state.steerSensitivity = settings.steerSens / 100;
+
+  let carVisual = window.DRIFT.Cars.buildCar(selectedCarId);
+  audio.setCarSoundProfile(carVisual.spec.sound);
+  scene.add(carVisual.group);
+
+  function swapCar(carId) {
+    selectedCarId = carId;
+    scene.remove(carVisual.group);
+    carVisual = window.DRIFT.Cars.buildCar(carId);
+    audio.setCarSoundProfile(carVisual.spec.sound);
+    scene.add(carVisual.group);
+    writeSave();
+    renderCarPickers();
+    showToast('RIDE SWAPPED', `${carVisual.spec.name} • ${carVisual.spec.tagline.split('•')[1] || ''}`);
+  }
+
+  // ===== GAME STATE =====
+  let playing = false;
+  let finished = false;
+  let currentStageIdx = savedHighestStage;
+  let activeZoneTab = Math.floor(currentStageIdx / 10);
+  let totalDriftScore = 0;
+  let fallCount = 0;
+  let runSeconds = 0;
+
+  const CAM_MODES = [
+    { name: 'CHASE', dist: 11.5, height: 5.4, lookAhead: 5.0 },
+    { name: 'OBBY FAR', dist: 17.5, height: 10.5, lookAhead: 7.5 },
+    { name: 'LOW DRIFT', dist: 8.2, height: 3.1, lookAhead: 6.0 },
+  ];
+
+  const curSky = new THREE.Color(initialTheme.sky);
+  const curFog = new THREE.Color(initialTheme.fog);
+  const curHemiSky = new THREE.Color(initialTheme.hemiSky);
+  const curHemiGround = new THREE.Color(initialTheme.hemiGround);
+  const curSunCol = new THREE.Color(initialTheme.sunColor);
+
+  const input = { forward: false, backward: false, left: false, right: false, drift: false };
+  const camPos = new THREE.Vector3(0, 6, 12);
+  const camLook = new THREE.Vector3(0, 1, -4);
+
+  // ===== UI ELEMENTS =====
+  const titleOverlay = document.getElementById('title-overlay');
+  const hud = document.getElementById('hud');
+  const victoryOverlay = document.getElementById('victory-overlay');
+  const stageModal = document.getElementById('stage-modal');
+  const garageModal = document.getElementById('garage-modal');
+  const settingsModal = document.getElementById('settings-modal');
+  const touchControlsEl = document.getElementById('touch-controls');
+
+  const btnPlay = document.getElementById('btn-play');
+  const btnPlayLabel = document.getElementById('btn-play-label');
+  const btnMenuGarage = document.getElementById('btn-menu-garage');
+  const btnMenuStages = document.getElementById('btn-menu-stages');
+  const btnMenuSettings = document.getElementById('btn-menu-settings');
+
+  const hudStageNum = document.getElementById('hud-stage-num');
+  const hudThemeTag = document.getElementById('hud-theme-tag');
+  const hudStageName = document.getElementById('hud-stage-name');
+  const hudProgressFill = document.getElementById('hud-progress-fill');
+  const hudTimer = document.getElementById('hud-timer');
+  const hudCassettes = document.getElementById('hud-cassettes');
+  const hudTotalScore = document.getElementById('hud-total-score');
+  const hudFalls = document.getElementById('hud-falls');
+  const hudSpeed = document.getElementById('hud-speed');
+  const hudBoostFill = document.getElementById('hud-boost-fill');
+  const hudBoostTier = document.getElementById('hud-boost-tier');
+  const boostFxEl = document.getElementById('boost-fx');
+  const touchDriftBtn = document.getElementById('touch-drift-btn');
+  const stageUnlockSubtitle = document.getElementById('stage-unlock-subtitle');
+  if (hudCassettes) hudCassettes.textContent = cassettesCollected;
+  const driftPopup = document.getElementById('drift-popup');
+  const driftTierLabel = document.getElementById('drift-tier-label');
+  const driftPointsEl = document.getElementById('drift-points');
+  const stageToast = document.getElementById('stage-toast');
+  const toastKicker = document.getElementById('toast-kicker');
+  const toastTitle = document.getElementById('toast-title');
+  const hintBanner = document.getElementById('hint-banner');
+
+  const btnMusic = document.getElementById('btn-music');
+  const btnTrack = document.getElementById('btn-track');
+  const btnStages = document.getElementById('btn-stages');
+  const btnGarage = document.getElementById('btn-garage');
+  const btnSettings = document.getElementById('btn-settings');
+  const btnRespawn = document.getElementById('btn-respawn');
+  const btnCloseStages = document.getElementById('btn-close-stages');
+  const btnCloseGarage = document.getElementById('btn-close-garage');
+  const btnCloseSettings = document.getElementById('btn-close-settings');
+  const btnBackTitle = document.getElementById('btn-back-title');
+  const btnResetSave = document.getElementById('btn-reset-save');
+  const btnReplay = document.getElementById('btn-replay');
+  const btnFreeExplore = document.getElementById('btn-free-explore');
+
+  let toastTimeout = null;
+  function showToast(kicker, title) {
+    toastKicker.textContent = kicker;
+    toastTitle.textContent = title;
+    stageToast.classList.remove('hidden');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => stageToast.classList.add('hidden'), 2400);
+  }
+
+  function formatTime(sec) {
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return `${String(mins).padStart(2, '0')}:${rem < 10 ? '0' : ''}${rem.toFixed(1)}`;
+  }
+
+  function updateTouchVisibility() {
+    const show = settings.touch === 'on' || (settings.touch === 'auto' && isTouchDevice);
+    touchControlsEl.classList.toggle('hidden', !show);
+    document.body.classList.toggle('touch-active', show);
+  }
+  updateTouchVisibility();
+
+  function updatePlayButtonText() {
+    btnPlayLabel.textContent = savedHighestStage > 0
+      ? `CONTINUE STAGE ${savedHighestStage + 1}`
+      : 'PLAY STAGE 1';
+  }
+  updatePlayButtonText();
+
+  function updateStageHUD() {
+    const meta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
+    const theme = window.DRIFT.Stages.THEMES[meta.themeIdx];
+    hudStageNum.textContent = `STAGE ${meta.num} / ${world.TOTAL_STAGES}`;
+    hudThemeTag.textContent = theme.name;
+    hudStageName.textContent = meta.name;
+    hudProgressFill.style.width = `${((currentStageIdx + 1) / world.TOTAL_STAGES) * 100}%`;
+    hintBanner.textContent = meta.hint;
+    hintBanner.classList.remove('hidden');
+  }
+
+  function renderCarPickers() {
+    const grid = document.getElementById('garage-car-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    window.DRIFT.Cars.CATALOG.forEach((car) => {
+      const btn = document.createElement('button');
+      btn.className = 'car-option' + (car.id === selectedCarId ? ' selected' : '');
+      btn.innerHTML = `
+        <div class="car-swatch" style="background:${car.swatch}"></div>
+        <div class="car-meta">
+          <strong>${car.name}</strong>
+          <small>${car.tagline}</small>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        audio.init();
+        swapCar(car.id);
+        garageModal.classList.add('hidden');
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderStageModal() {
+    const tabsEl = document.getElementById('zone-tabs');
+    const gridEl = document.getElementById('stage-grid');
+    if (stageUnlockSubtitle) {
+      stageUnlockSubtitle.textContent = `Unlocked: ${savedHighestStage + 1} / ${world.TOTAL_STAGES} Stages — Clear each stage to unlock the next!`;
+    }
+    tabsEl.innerHTML = '';
+    for (let z = 0; z < 10; z++) {
+      const tBtn = document.createElement('button');
+      tBtn.className = 'zone-tab' + (z === activeZoneTab ? ' active' : '');
+      tBtn.textContent = `${z * 10 + 1}-${(z + 1) * 10}`;
+      tBtn.addEventListener('click', () => {
+        activeZoneTab = z;
+        renderStageModal();
+      });
+      tabsEl.appendChild(tBtn);
+    }
+
+    gridEl.innerHTML = '';
+    const startIdx = activeZoneTab * 10;
+    const endIdx = Math.min(world.TOTAL_STAGES, startIdx + 10);
+    for (let idx = startIdx; idx < endIdx; idx++) {
+      const m = window.DRIFT.Stages.STAGE_META[idx];
+      const theme = window.DRIFT.Stages.THEMES[m.themeIdx];
+      const isLocked = idx > savedHighestStage;
+      const tile = document.createElement('button');
+      tile.className =
+        'stage-tile' +
+        (idx === currentStageIdx ? ' current' : '') +
+        (clearedStages.has(idx) ? ' cleared' : '') +
+        (isLocked ? ' locked' : '');
+      tile.innerHTML = `
+        <div class="st-num">STAGE ${m.num}</div>
+        <div class="st-name">${isLocked ? 'Locked Stage' : m.name}</div>
+        <div class="st-theme">${theme.name}</div>
+      `;
+      tile.addEventListener('click', () => {
+        if (isLocked) {
+          showToast('STAGE LOCKED 🔒', `Clear Stage ${idx} to unlock Stage ${m.num}!`);
+          return;
+        }
+        audio.init();
+        startPlayingAt(idx);
+        stageModal.classList.add('hidden');
+      });
+      gridEl.appendChild(tile);
+    }
+  }
+
+  function clearInputs() {
+    input.forward = false;
+    input.backward = false;
+    input.left = false;
+    input.right = false;
+    input.drift = false;
+    document.querySelectorAll('.touch-pad.pressed').forEach((el) => el.classList.remove('pressed'));
+  }
+
+  function isAnyModalOpen() {
+    return (
+      !stageModal.classList.contains('hidden') ||
+      !garageModal.classList.contains('hidden') ||
+      !settingsModal.classList.contains('hidden') ||
+      !victoryOverlay.classList.contains('hidden')
+    );
+  }
+
+  function snapCameraToCar() {
+    const st = physics.state;
+    const mode = CAM_MODES[settings.camera] || CAM_MODES[0];
+    const fwdX = -Math.sin(st.yaw);
+    const fwdZ = -Math.cos(st.yaw);
+    camPos.set(st.x - fwdX * mode.dist, st.y + mode.height, st.z - fwdZ * mode.dist);
+    camLook.set(st.x + fwdX * mode.lookAhead, st.y + 1.4, st.z + fwdZ * mode.lookAhead);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+  }
+
+  function startPlayingAt(idx) {
+    clearInputs();
+    titleOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    playing = true;
+    warpToStage(idx);
+  }
+
+  function warpToStage(idx) {
+    clearInputs();
+    currentStageIdx = Math.max(0, Math.min(savedHighestStage, idx));
+    world.ensureWindow(currentStageIdx);
+    const cp = world.checkpoints[currentStageIdx];
+    world.resetCrumbleTiles();
+    particles.clearSkids();
+    // Spawn cleanly centered on the guaranteed solid Spawn Pad (z = cp.z + 1.5)!
+    physics.resetTo(cp.x, cp.y, cp.z + 1.5, cp.yaw);
+    snapCameraToCar();
+    updateStageHUD();
+    const meta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
+    showToast(`STAGE ${meta.num} / ${world.TOTAL_STAGES}`, meta.name);
+  }
+
+  function respawnAtCurrentStage(countedAsFall) {
+    clearInputs();
+    world.ensureWindow(currentStageIdx);
+    const cp = world.checkpoints[currentStageIdx];
+    world.resetCrumbleTiles();
+    physics.resetTo(cp.x, cp.y, cp.z + 1.5, cp.yaw);
+    snapCameraToCar();
+    if (countedAsFall) {
+      fallCount++;
+      hudFalls.textContent = fallCount;
+      audio.playFall();
+    }
+  }
+
+  // ===== GENERAL SETTINGS UI WIRING =====
+  const setMusicVol = document.getElementById('set-music-vol');
+  const setSfxVol = document.getElementById('set-sfx-vol');
+  const setSteerSens = document.getElementById('set-steer-sens');
+  const valMusicVol = document.getElementById('val-music-vol');
+  const valSfxVol = document.getElementById('val-sfx-vol');
+  const valSteerSens = document.getElementById('val-steer-sens');
+
+  function syncSettingsUI() {
+    setMusicVol.value = settings.musicVol;
+    valMusicVol.textContent = `${settings.musicVol}%`;
+    setSfxVol.value = settings.sfxVol;
+    valSfxVol.textContent = `${settings.sfxVol}%`;
+    setSteerSens.value = settings.steerSens;
+    valSteerSens.textContent = `${(settings.steerSens / 100).toFixed(1)}x`;
+
+    document.querySelectorAll('#seg-graphics .seg-btn').forEach((b) =>
+      b.classList.toggle('active', b.dataset.val === settings.graphics)
+    );
+    document.querySelectorAll('#seg-camera .seg-btn').forEach((b) =>
+      b.classList.toggle('active', Number(b.dataset.val) === settings.camera)
+    );
+    document.querySelectorAll('#seg-touch .seg-btn').forEach((b) =>
+      b.classList.toggle('active', b.dataset.val === settings.touch)
+    );
+  }
+  syncSettingsUI();
+
+  setMusicVol.addEventListener('input', () => {
+    settings.musicVol = Number(setMusicVol.value);
+    valMusicVol.textContent = `${settings.musicVol}%`;
+    audio.setMusicVolume(settings.musicVol / 100);
+    writeSave();
+  });
+
+  setSfxVol.addEventListener('input', () => {
+    settings.sfxVol = Number(setSfxVol.value);
+    valSfxVol.textContent = `${settings.sfxVol}%`;
+    audio.setSfxVolume(settings.sfxVol / 100);
+    writeSave();
+  });
+
+  setSteerSens.addEventListener('input', () => {
+    settings.steerSens = Number(setSteerSens.value);
+    valSteerSens.textContent = `${(settings.steerSens / 100).toFixed(1)}x`;
+    physics.state.steerSensitivity = settings.steerSens / 100;
+    writeSave();
+  });
+
+  document.querySelectorAll('#seg-graphics .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.graphics = b.dataset.val;
+      applyGraphicsQuality();
+      syncSettingsUI();
+      writeSave();
+    });
+  });
+
+  document.querySelectorAll('#seg-camera .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.camera = Number(b.dataset.val);
+      syncSettingsUI();
+      writeSave();
+    });
+  });
+
+  document.querySelectorAll('#seg-touch .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      settings.touch = b.dataset.val;
+      updateTouchVisibility();
+      syncSettingsUI();
+      writeSave();
+    });
+  });
+
+  // ===== MENU & HUD BUTTONS =====
+  btnPlay.addEventListener('click', () => {
+    audio.init();
+    startPlayingAt(savedHighestStage);
+  });
+
+  btnMenuGarage.addEventListener('click', () => {
+    audio.init();
+    renderCarPickers();
+    garageModal.classList.remove('hidden');
+  });
+
+  btnMenuStages.addEventListener('click', () => {
+    audio.init();
+    activeZoneTab = Math.floor(savedHighestStage / 10);
+    renderStageModal();
+    stageModal.classList.remove('hidden');
+  });
+
+  btnMenuSettings.addEventListener('click', () => {
+    audio.init();
+    syncSettingsUI();
+    settingsModal.classList.remove('hidden');
+  });
+
+  btnMusic.addEventListener('click', () => {
+    audio.init();
+    const on = audio.toggleMusic();
+    btnMusic.classList.toggle('active', on);
+    btnMusic.querySelector('span').textContent = on ? 'ON' : 'OFF';
+  });
+
+  btnTrack.addEventListener('click', () => {
+    const trackName = audio.nextTrack();
+    btnTrack.querySelector('span').textContent = trackName;
+    btnMusic.classList.add('active');
+    btnMusic.querySelector('span').textContent = 'ON';
+    showToast('NOW PLAYING', `🎵 ${trackName}`);
+  });
+
+  btnStages.addEventListener('click', () => {
+    clearInputs();
+    activeZoneTab = Math.floor(currentStageIdx / 10);
+    renderStageModal();
+    stageModal.classList.remove('hidden');
+  });
+  btnCloseStages.addEventListener('click', () => stageModal.classList.add('hidden'));
+
+  btnGarage.addEventListener('click', () => {
+    clearInputs();
+    renderCarPickers();
+    garageModal.classList.remove('hidden');
+  });
+  btnCloseGarage.addEventListener('click', () => garageModal.classList.add('hidden'));
+
+  btnSettings.addEventListener('click', () => {
+    clearInputs();
+    syncSettingsUI();
+    settingsModal.classList.remove('hidden');
+  });
+  btnCloseSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+  btnBackTitle.addEventListener('click', () => {
+    clearInputs();
+    settingsModal.classList.add('hidden');
+    hud.classList.add('hidden');
+    titleOverlay.classList.remove('hidden');
+    playing = false;
+    updatePlayButtonText();
+  });
+
+  btnResetSave.addEventListener('click', () => {
+    savedHighestStage = 0;
+    currentStageIdx = 0;
+    clearedStages.clear();
+    collectedCassetteIds.clear();
+    cassettesCollected = 0;
+    totalDriftScore = 0;
+    fallCount = 0;
+    runSeconds = 0;
+    hudFalls.textContent = '0';
+    hudTotalScore.textContent = '0';
+    if (hudCassettes) hudCassettes.textContent = '0';
+    writeSave();
+    updatePlayButtonText();
+    if (playing) warpToStage(0);
+    settingsModal.classList.add('hidden');
+    showToast('PROGRESS RESET', 'Stage 2–100 locked • Back to Stage 1');
+  });
+
+  btnRespawn.addEventListener('click', () => respawnAtCurrentStage(false));
+
+  btnReplay.addEventListener('click', () => {
+    victoryOverlay.classList.add('hidden');
+    finished = false;
+    runSeconds = 0;
+    fallCount = 0;
+    totalDriftScore = 0;
+    hudFalls.textContent = '0';
+    hudTotalScore.textContent = '0';
+    warpToStage(0);
+  });
+
+  btnFreeExplore.addEventListener('click', () => victoryOverlay.classList.add('hidden'));
+
+  // Unlock audio on first touch/click anywhere (important for iPhone Safari!)
+  window.addEventListener('pointerdown', () => audio.init(), { once: true });
+
+  // ===== UNIVERSAL MULTI-TOUCH CONTROLS =====
+  function bindTouchPad(id, keyName) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const activePointers = new Set();
+
+    const release = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        input[keyName] = false;
+        el.classList.remove('pressed');
+      }
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.init();
+      activePointers.add(e.pointerId);
+      input[keyName] = true;
+      el.classList.add('pressed');
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
+  }
+
+  bindTouchPad('touch-left-btn', 'left');
+  bindTouchPad('touch-right-btn', 'right');
+  bindTouchPad('touch-gas-btn', 'forward');
+  bindTouchPad('touch-brake-btn', 'backward');
+  bindTouchPad('touch-drift-btn', 'drift');
+
+  // ===== KEYBOARD CONTROLS =====
+  window.addEventListener('keydown', (e) => {
+    const k = e.code;
+    if (k === 'KeyW' || k === 'ArrowUp') input.forward = true;
+    if (k === 'KeyS' || k === 'ArrowDown') input.backward = true;
+    if (k === 'KeyA' || k === 'ArrowLeft') input.left = true;
+    if (k === 'KeyD' || k === 'ArrowRight') input.right = true;
+    if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') {
+      input.drift = true;
+      if (playing) e.preventDefault();
+    }
+    if (playing && !e.repeat) {
+      if (k === 'KeyR') respawnAtCurrentStage(false);
+      if (k === 'KeyC') {
+        settings.camera = (settings.camera + 1) % CAM_MODES.length;
+        syncSettingsUI();
+        writeSave();
+        showToast('CAMERA', CAM_MODES[settings.camera].name);
+      }
+      if (k === 'KeyM') btnMusic.click();
+      if (k === 'KeyN') btnTrack.click();
+      if (k === 'Escape') {
+        const anyOpen = !stageModal.classList.contains('hidden') || !garageModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden');
+        stageModal.classList.add('hidden');
+        garageModal.classList.add('hidden');
+        settingsModal.classList.add('hidden');
+        if (!anyOpen) {
+          syncSettingsUI();
+          settingsModal.classList.remove('hidden');
+        }
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = e.code;
+    if (k === 'KeyW' || k === 'ArrowUp') input.forward = false;
+    if (k === 'KeyS' || k === 'ArrowDown') input.backward = false;
+    if (k === 'KeyA' || k === 'ArrowLeft') input.left = false;
+    if (k === 'KeyD' || k === 'ArrowRight') input.right = false;
+    if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') input.drift = false;
+  });
+
+  window.addEventListener('blur', clearInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInputs();
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  renderCarPickers();
+
+  // ===== MAIN LOOP =====
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    elapsed += dt;
+
+    const st = physics.state;
+    const paused = playing && isAnyModalOpen();
+    if (!paused) {
+      world.update(dt, elapsed, { x: st.x, y: st.y, z: st.z });
+    }
+
+    if (playing && !paused) {
+      if (!finished) runSeconds += dt;
+      hudTimer.textContent = formatTime(runSeconds);
+
+      physics.update(dt, input, {
+        onDriftBanked: (pts) => {
+          totalDriftScore += pts;
+          hudTotalScore.textContent = totalDriftScore.toLocaleString();
+        },
+      });
+
+      // Checkpoints & Stage 100 Finish detection (check nearby window for speed!)
+      const checkStart = Math.max(0, currentStageIdx);
+      const checkEnd = Math.min(world.checkpoints.length - 1, currentStageIdx + 4);
+      for (let i = checkStart; i <= checkEnd; i++) {
+        const cp = world.checkpoints[i];
+        const dist = Math.hypot(st.x - cp.x, st.z - cp.z);
+        if (dist < cp.radius && Math.abs(st.y - cp.y) < 5.0) {
+          if (cp.isFinish && !finished) {
+            finished = true;
+            clearedStages.add(world.TOTAL_STAGES - 1);
+            savedHighestStage = world.TOTAL_STAGES - 1;
+            writeSave();
+            audio.playCheckpoint();
+            particles.spawnConfettiBurst(cp.x, cp.y, cp.z);
+            document.getElementById('v-time').textContent = formatTime(runSeconds);
+            document.getElementById('v-score').textContent = totalDriftScore.toLocaleString();
+            document.getElementById('v-falls').textContent = fallCount;
+            setTimeout(() => victoryOverlay.classList.remove('hidden'), 850);
+          } else if (!cp.isFinish && cp.stageIndex > currentStageIdx) {
+            for (let k = currentStageIdx; k < cp.stageIndex; k++) clearedStages.add(k);
+            currentStageIdx = cp.stageIndex;
+            if (currentStageIdx > savedHighestStage) savedHighestStage = currentStageIdx;
+            cp.triggered = true;
+            if (cp.neonStrip) {
+              cp.neonStrip.material.color.setHex(0xffd166);
+              cp.neonStrip.material.emissive.setHex(0xffd166);
+            }
+            world.ensureWindow(currentStageIdx);
+            writeSave();
+            audio.playCheckpoint();
+            updateStageHUD();
+            const meta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
+            showToast(`STAGE ${meta.num} UNLOCKED! 🔓`, meta.name);
+          }
+        }
+      }
+
+      // Collectible Golden Lofi Cassettes detection!
+      for (let i = 0; i < world.pickups.length; i++) {
+        const pk = world.pickups[i];
+        if (pk.collected) continue;
+        if (collectedCassetteIds.has(pk.id)) {
+          pk.collected = true;
+          pk.mesh.visible = false;
+          continue;
+        }
+        const dx = st.x - pk.x;
+        const dy = (st.y + 1.0) - pk.y;
+        const dz = st.z - pk.z;
+        if (dx * dx + dy * dy + dz * dz < 7.5) {
+          pk.collected = true;
+          pk.mesh.visible = false;
+          collectedCassetteIds.add(pk.id);
+          cassettesCollected++;
+          totalDriftScore += 250;
+          if (hudCassettes) hudCassettes.textContent = cassettesCollected;
+          hudTotalScore.textContent = totalDriftScore.toLocaleString();
+          writeSave();
+          audio.playPickup();
+          particles.spawnSpark(pk.x, pk.y, pk.z, 0xffd166, st.vx, st.vz);
+          particles.spawnSpark(pk.x, pk.y, pk.z, 0x7ef2c8, -st.vx, -st.vz);
+        }
+      }
+
+      // Fall respawn
+      const cpY = world.checkpoints[currentStageIdx].y;
+      if (st.y < cpY - 20) respawnAtCurrentStage(true);
+
+      // HUD Speed, Boost Speed-Lines FX & Mobile DRIFT pulse
+      hudSpeed.textContent = Math.round(st.speed * 3.1);
+      if (boostFxEl) boostFxEl.classList.toggle('active', st.boostTimer > 0);
+      if (touchDriftBtn) {
+        touchDriftBtn.classList.toggle('charged', st.driftTier >= 1);
+        const sp = touchDriftBtn.querySelector('span');
+        if (sp) sp.textContent = st.driftTier >= 1 ? 'BOOST!' : 'DRIFT';
+      }
+      const chargePct = Math.min(100, (st.driftCharge / 2.4) * 100);
+      hudBoostFill.style.width = `${chargePct}%`;
+      if (st.boostTimer > 0) {
+        hudBoostFill.style.width = '100%';
+        hudBoostFill.style.background = '#7ef2c8';
+        hudBoostTier.textContent = 'BOOSTING!';
+      } else if (st.driftTier === 3) {
+        hudBoostFill.style.background = '#7ef2c8';
+        hudBoostTier.textContent = 'MAX TURBO!';
+      } else if (st.driftTier === 2) {
+        hudBoostFill.style.background = '#ff7eb3';
+        hudBoostTier.textContent = 'SUPER DRIFT';
+      } else if (st.driftTier === 1) {
+        hudBoostFill.style.background = '#ffd166';
+        hudBoostTier.textContent = 'MINI TURBO';
+      } else {
+        hudBoostFill.style.background = '#ff9a76';
+        hudBoostTier.textContent = 'READY';
+      }
+
+      if (st.driftComboPts > 15) {
+        driftPopup.classList.remove('hidden');
+        driftPointsEl.textContent = `+${st.driftComboPts.toLocaleString()}`;
+        driftTierLabel.textContent =
+          st.driftTier === 3 ? 'ULTRA 8-BIT DRIFT x3!' :
+          st.driftTier === 2 ? 'SAKURA DRIFT x2!' :
+          st.driftTier === 1 ? 'CLEAN DRIFT!' : 'SLIDING...';
+      } else {
+        driftPopup.classList.add('hidden');
+      }
+    }
+
+    // Sync car 3D visuals
+    carVisual.group.position.set(st.x, st.y, st.z);
+    const slipVisualYaw = st.isDrifting ? st.steerVisual * 0.22 : 0;
+    carVisual.group.rotation.y = st.yaw + slipVisualYaw;
+    carVisual.bodyGroup.rotation.z = st.rollVisual;
+    carVisual.bodyGroup.rotation.x = st.pitchVisual;
+    carVisual.wheels.forEach((w) => { w.rotation.x = -st.wheelSpin; });
+    carVisual.frontWheelPivots.forEach((p) => { p.rotation.y = st.steerVisual; });
+    carVisual.brakeMat.emissiveIntensity = (input.backward || st.isDrifting) ? 1.8 : 0.45;
+
+    // Smooth Lofi Sky Theme Interpolation
+    const activeMeta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
+    const targetTheme = window.DRIFT.Stages.THEMES[activeMeta.themeIdx];
+    const lerpRate = Math.min(1, dt * 1.4);
+    curSky.lerp(new THREE.Color(targetTheme.sky), lerpRate);
+    curFog.lerp(new THREE.Color(targetTheme.fog), lerpRate);
+    curHemiSky.lerp(new THREE.Color(targetTheme.hemiSky), lerpRate);
+    curHemiGround.lerp(new THREE.Color(targetTheme.hemiGround), lerpRate);
+    curSunCol.lerp(new THREE.Color(targetTheme.sunColor), lerpRate);
+
+    scene.background.copy(curSky);
+    scene.fog.color.copy(curFog);
+    hemiLight.color.copy(curHemiSky);
+    hemiLight.groundColor.copy(curHemiGround);
+    sunLight.color.copy(curSunCol);
+    sunLight.intensity += (targetTheme.sunIntensity - sunLight.intensity) * lerpRate;
+    sunOrb.material.color.copy(curSunCol);
+
+    sunLight.position.set(st.x + 38, st.y + 62, st.z + 28);
+    sunLight.target.position.set(st.x, st.y, st.z - 12);
+    sunOrb.position.set(st.x + 48, st.y + 52, st.z - 210);
+    sunOrb.lookAt(camera.position);
+
+    if (!playing) {
+      const ang = elapsed * 0.35;
+      camera.position.set(st.x + Math.sin(ang) * 14, st.y + 6.5, st.z + Math.cos(ang) * 14 - 2);
+      camera.lookAt(st.x, st.y + 1.4, st.z - 4);
+    } else {
+      const mode = CAM_MODES[settings.camera] || CAM_MODES[0];
+      const fwdX = -Math.sin(st.yaw);
+      const fwdZ = -Math.cos(st.yaw);
+      camPos.x += (st.x - fwdX * mode.dist - camPos.x) * Math.min(1, dt * 6.5);
+      camPos.y += (st.y + mode.height - camPos.y) * Math.min(1, dt * 5.0);
+      camPos.z += (st.z - fwdZ * mode.dist - camPos.z) * Math.min(1, dt * 6.5);
+      camera.position.copy(camPos);
+
+      camLook.x += (st.x + fwdX * mode.lookAhead - camLook.x) * Math.min(1, dt * 9.0);
+      camLook.y += (st.y + 1.4 - camLook.y) * Math.min(1, dt * 9.0);
+      camLook.z += (st.z + fwdZ * mode.lookAhead - camLook.z) * Math.min(1, dt * 9.0);
+      camera.lookAt(camLook);
+
+      const targetFov = st.boostTimer > 0 ? 74 : 64 + Math.min(5, st.speed * 0.12);
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7);
+      camera.updateProjectionMatrix();
+    }
+
+    particles.update(dt, elapsed, { x: st.x, y: st.y, z: st.z });
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+})();
