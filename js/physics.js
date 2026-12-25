@@ -290,6 +290,7 @@ window.DRIFT.Physics = (function () {
         if (bestSurf.type === 'moving') {
           state.x += bestSurf.vx * dt;
           state.z += bestSurf.vz * dt;
+          if (bestSurf.vy) state.y = bestSurf.y;
         }
         if (bestSurf.type === 'crumble' && bestSurf.crumbleState === 'solid') {
           bestSurf.crumbleState = 'shaking';
@@ -494,6 +495,96 @@ window.DRIFT.Physics = (function () {
             audio.playBounce();
             particles.spawnSpark(state.x, state.y + 0.4, state.z, 0xff7eb3, state.vx, state.vz);
             break;
+          }
+        }
+      }
+
+      // Pinball Bumpers (bouncy radial knockback + pop!)
+      if (world.bumpers) {
+        for (let i = 0; i < world.bumpers.length; i++) {
+          const bm = world.bumpers[i];
+          if (Math.abs(state.y + 0.6 - bm.y) > 2.2) continue;
+          const dx = state.x - bm.x;
+          const dz = state.z - bm.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = bm.radius + CAR_RADIUS;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            state.x = bm.x + nx * (minDist + 0.1);
+            state.z = bm.z + nz * (minDist + 0.1);
+            const kick = bm.power || 26;
+            state.vx = nx * kick;
+            state.vz = nz * kick;
+            state.yawRate += (nx > 0 ? 2.2 : -2.2);
+            bm.popTimer = 0.25;
+            audio.playBounce();
+            particles.spawnSpark(state.x, state.y + 0.6, state.z, 0xffd166, state.vx, state.vz);
+          }
+        }
+      }
+
+      // Crosswind Fan Zones (sideways gust pushing car across the road!)
+      if (world.windZones) {
+        for (let i = 0; i < world.windZones.length; i++) {
+          const wz = world.windZones[i];
+          if (
+            Math.abs(state.x - wz.x) < wz.w / 2 + 2.0 &&
+            Math.abs(state.z - wz.z) < wz.d / 2 &&
+            Math.abs(state.y - wz.y) < 6.0
+          ) {
+            state.vx += wz.forceX * dt;
+            if (Math.random() < 0.28) {
+              particles.spawnSmoke(state.x, state.y + 0.6, state.z, 0xd8f6ff);
+            }
+          }
+        }
+      }
+
+      // Rising / Lowering Neon Laser Hurdle Gates
+      if (world.gates) {
+        for (let i = 0; i < world.gates.length; i++) {
+          const g = world.gates[i];
+          if (state.y + 1.4 < g.y - g.h / 2 || state.y > g.y + g.h / 2 + 0.2) continue;
+          const hw = g.w / 2 + CAR_RADIUS;
+          const hd = g.d / 2 + CAR_RADIUS;
+          const dx = state.x - g.x;
+          const dz = state.z - g.z;
+          if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+            const penX = hw - Math.abs(dx);
+            const penZ = hd - Math.abs(dz);
+            if (penX < penZ) {
+              state.x += dx > 0 ? penX : -penX;
+              state.vx = (dx > 0 ? 1 : -1) * Math.max(12, Math.abs(state.vx) * 0.6);
+            } else {
+              state.z += dz > 0 ? penZ : -penZ;
+              state.vz = (dz > 0 ? 1 : -1) * Math.max(14, Math.abs(state.vz) * 0.65);
+            }
+            audio.playBounce();
+          }
+        }
+      }
+
+      // Mid-Air Turbo Sky Rings!
+      if (world.rings) {
+        for (let i = 0; i < world.rings.length; i++) {
+          const rg = world.rings[i];
+          if (rg.cooldown > 0) continue;
+          if (
+            Math.abs(state.x - rg.x) < rg.w / 2 + 1.2 &&
+            Math.abs(state.y + 0.6 - rg.y) < rg.h / 2 + 1.4 &&
+            Math.abs(state.z - rg.z) < 2.2
+          ) {
+            rg.cooldown = 1.2;
+            state.vx = rg.dirX * (rg.power || 54);
+            state.vz = rg.dirZ * (rg.power || 54);
+            if (rg.lift) {
+              state.vy = Math.max(state.vy, rg.lift);
+              state.grounded = false;
+            }
+            state.boostTimer = 1.1;
+            audio.playBoost();
+            particles.spawnSpark(state.x, state.y + 0.6, state.z, 0xffd166, state.vx, state.vz);
           }
         }
       }
