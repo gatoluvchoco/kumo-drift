@@ -632,7 +632,7 @@
     updatePlayButtonText();
     if (playing) warpToStage(0);
     settingsModal.classList.add('hidden');
-    showToast('PROGRESS RESET', 'Stage 2–100 locked • Back to Stage 1');
+    showToast('PROGRESS RESET', 'Stage 2–300 locked • Back to Stage 1');
   });
 
   btnRespawn.addEventListener('click', () => respawnAtCurrentStage(false));
@@ -866,9 +866,19 @@
 
   renderCarPickers();
 
-  // ===== MAIN LOOP =====
+  // ===== MAIN LOOP (zero per-frame allocations & dirty-checked DOM updates) =====
   let lastTime = performance.now();
   let elapsed = 0;
+  const focusPos = { x: 0, y: 0, z: 0 };
+  const tmpColor = new THREE.Color();
+  const touchDriftSpan = touchDriftBtn ? touchDriftBtn.querySelector('span') : null;
+  let lastTimerStr = '';
+  let lastSpeed = -1;
+  let lastBoostActive = false;
+  let lastDriftCharged = false;
+  let lastBoostState = '';
+  let lastChargeInt = -1;
+  let lastDriftPts = -1;
 
   function animate(now) {
     requestAnimationFrame(animate);
@@ -877,14 +887,21 @@
     elapsed += dt;
 
     const st = physics.state;
+    focusPos.x = st.x;
+    focusPos.y = st.y;
+    focusPos.z = st.z;
     const paused = playing && isAnyModalOpen();
     if (!paused) {
-      world.update(dt, elapsed, { x: st.x, y: st.y, z: st.z });
+      world.update(dt, elapsed, focusPos);
     }
 
     if (playing && !paused) {
       if (!finished) runSeconds += dt;
-      hudTimer.textContent = formatTime(runSeconds);
+      const timerStr = formatTime(runSeconds);
+      if (timerStr !== lastTimerStr) {
+        lastTimerStr = timerStr;
+        hudTimer.textContent = timerStr;
+      }
 
       physics.update(dt, input, {
         onDriftBanked: (pts) => {
@@ -893,7 +910,7 @@
         },
       });
 
-      // Checkpoints & Stage 100 Finish detection (check nearby window for speed!)
+      // Checkpoints & Stage 300 Finish detection (check nearby window for speed!)
       const checkStart = Math.max(0, currentStageIdx);
       const checkEnd = Math.min(world.checkpoints.length - 1, currentStageIdx + 4);
       for (let i = checkStart; i <= checkEnd; i++) {
@@ -948,7 +965,6 @@
           collectedCassetteIds.add(pk.id);
           cassettesCollected++;
           totalDriftScore += 250;
-          // Cassettes instantly recharge +25% Drift Boost & give a short chill speed bump!
           st.driftCharge = Math.min(3.0, st.driftCharge + 0.75);
           if (hudCassettes) hudCassettes.textContent = cassettesCollected;
           hudTotalScore.textContent = totalDriftScore.toLocaleString();
@@ -967,65 +983,74 @@
       const cpY = world.checkpoints[currentStageIdx].y;
       if (st.y < cpY - 20) respawnAtCurrentStage(true);
 
-      // HUD Speed, Boost Speed-Lines FX & Mobile DRIFT pulse
-      hudSpeed.textContent = Math.round(st.speed * 3.1);
-      if (boostFxEl) boostFxEl.classList.toggle('active', st.boostTimer > 0);
-      if (touchDriftBtn) {
-        touchDriftBtn.classList.toggle('charged', st.driftTier >= 1);
-        const sp = touchDriftBtn.querySelector('span');
-        if (sp) sp.textContent = st.driftTier >= 1 ? 'BOOST!' : 'DRIFT';
-      }
-      const chargePct = Math.min(100, (st.driftCharge / 2.4) * 100);
-      hudBoostFill.style.width = `${chargePct}%`;
-      if (st.boostTimer > 0) {
-        hudBoostFill.style.width = '100%';
-        hudBoostFill.style.background = '#7ef2c8';
-        hudBoostTier.textContent = 'BOOSTING!';
-      } else if (st.driftTier === 3) {
-        hudBoostFill.style.background = '#7ef2c8';
-        hudBoostTier.textContent = 'MAX TURBO!';
-      } else if (st.driftTier === 2) {
-        hudBoostFill.style.background = '#ff7eb3';
-        hudBoostTier.textContent = 'SUPER DRIFT';
-      } else if (st.driftTier === 1) {
-        hudBoostFill.style.background = '#ffd166';
-        hudBoostTier.textContent = 'MINI TURBO';
-      } else {
-        hudBoostFill.style.background = '#ff9a76';
-        hudBoostTier.textContent = 'READY';
+      // Dirty-checked HUD Speed, Boost FX & Mobile DRIFT pulse
+      const spd = Math.round(st.speed * 3.1);
+      if (spd !== lastSpeed) { lastSpeed = spd; hudSpeed.textContent = spd; }
+
+      const boostActive = st.boostTimer > 0;
+      if (boostActive !== lastBoostActive) {
+        lastBoostActive = boostActive;
+        if (boostFxEl) boostFxEl.classList.toggle('active', boostActive);
       }
 
-      if (st.driftComboPts > 15) {
-        driftPopup.classList.remove('hidden');
-        driftPointsEl.textContent = `+${st.driftComboPts.toLocaleString()}`;
-        driftTierLabel.textContent =
-          st.driftTier === 3 ? 'ULTRA 8-BIT DRIFT x3!' :
-          st.driftTier === 2 ? 'SAKURA DRIFT x2!' :
-          st.driftTier === 1 ? 'CLEAN DRIFT!' : 'SLIDING...';
-      } else {
+      const driftCharged = st.driftTier >= 1;
+      if (driftCharged !== lastDriftCharged) {
+        lastDriftCharged = driftCharged;
+        if (touchDriftBtn) touchDriftBtn.classList.toggle('charged', driftCharged);
+        if (touchDriftSpan) touchDriftSpan.textContent = driftCharged ? 'BOOST!' : 'DRIFT';
+      }
+
+      const chargeInt = boostActive ? 100 : Math.min(100, Math.round((st.driftCharge / 2.4) * 100));
+      if (chargeInt !== lastChargeInt) {
+        lastChargeInt = chargeInt;
+        hudBoostFill.style.width = `${chargeInt}%`;
+      }
+
+      const boostState = boostActive ? 'B' : String(st.driftTier);
+      if (boostState !== lastBoostState) {
+        lastBoostState = boostState;
+        if (boostActive) { hudBoostFill.style.background = '#7ef2c8'; hudBoostTier.textContent = 'BOOSTING!'; }
+        else if (st.driftTier === 3) { hudBoostFill.style.background = '#7ef2c8'; hudBoostTier.textContent = 'MAX TURBO!'; }
+        else if (st.driftTier === 2) { hudBoostFill.style.background = '#ff7eb3'; hudBoostTier.textContent = 'SUPER DRIFT'; }
+        else if (st.driftTier === 1) { hudBoostFill.style.background = '#ffd166'; hudBoostTier.textContent = 'MINI TURBO'; }
+        else { hudBoostFill.style.background = '#ff9a76'; hudBoostTier.textContent = 'READY'; }
+      }
+
+      const showDrift = st.driftComboPts > 15;
+      if (showDrift) {
+        if (lastDriftPts <= 15) driftPopup.classList.remove('hidden');
+        if (st.driftComboPts !== lastDriftPts) {
+          lastDriftPts = st.driftComboPts;
+          driftPointsEl.textContent = `+${st.driftComboPts.toLocaleString()}`;
+          driftTierLabel.textContent =
+            st.driftTier === 3 ? 'ULTRA 8-BIT DRIFT x3!' :
+            st.driftTier === 2 ? 'SAKURA DRIFT x2!' :
+            st.driftTier === 1 ? 'CLEAN DRIFT!' : 'SLIDING...';
+        }
+      } else if (lastDriftPts > 15) {
+        lastDriftPts = 0;
         driftPopup.classList.add('hidden');
       }
     }
 
     // Sync car 3D visuals
     carVisual.group.position.set(st.x, st.y, st.z);
-    const slipVisualYaw = st.isDrifting ? st.steerVisual * 0.22 : 0;
-    carVisual.group.rotation.y = st.yaw + slipVisualYaw;
+    carVisual.group.rotation.y = st.yaw + (st.isDrifting ? st.steerVisual * 0.22 : 0);
     carVisual.bodyGroup.rotation.z = st.rollVisual;
     carVisual.bodyGroup.rotation.x = st.pitchVisual;
-    carVisual.wheels.forEach((w) => { w.rotation.x = -st.wheelSpin; });
-    carVisual.frontWheelPivots.forEach((p) => { p.rotation.y = st.steerVisual; });
+    for (let i = 0; i < carVisual.wheels.length; i++) carVisual.wheels[i].rotation.x = -st.wheelSpin;
+    for (let i = 0; i < carVisual.frontWheelPivots.length; i++) carVisual.frontWheelPivots[i].rotation.y = st.steerVisual;
     carVisual.brakeMat.emissiveIntensity = (input.backward || st.isDrifting) ? 1.8 : 0.45;
 
-    // Smooth Lofi Sky Theme Interpolation
+    // Smooth Lofi Sky Theme Interpolation (reuses single tmpColor — zero GC!)
     const activeMeta = window.DRIFT.Stages.STAGE_META[currentStageIdx];
     const targetTheme = window.DRIFT.Stages.THEMES[activeMeta.themeIdx];
     const lerpRate = Math.min(1, dt * 1.4);
-    curSky.lerp(new THREE.Color(targetTheme.sky), lerpRate);
-    curFog.lerp(new THREE.Color(targetTheme.fog), lerpRate);
-    curHemiSky.lerp(new THREE.Color(targetTheme.hemiSky), lerpRate);
-    curHemiGround.lerp(new THREE.Color(targetTheme.hemiGround), lerpRate);
-    curSunCol.lerp(new THREE.Color(targetTheme.sunColor), lerpRate);
+    curSky.lerp(tmpColor.setHex(targetTheme.sky), lerpRate);
+    curFog.lerp(tmpColor.setHex(targetTheme.fog), lerpRate);
+    curHemiSky.lerp(tmpColor.setHex(targetTheme.hemiSky), lerpRate);
+    curHemiGround.lerp(tmpColor.setHex(targetTheme.hemiGround), lerpRate);
+    curSunCol.lerp(tmpColor.setHex(targetTheme.sunColor), lerpRate);
 
     scene.background.copy(curSky);
     scene.fog.color.copy(curFog);
@@ -1048,22 +1073,27 @@
       const mode = CAM_MODES[settings.camera] || CAM_MODES[0];
       const fwdX = -Math.sin(st.yaw);
       const fwdZ = -Math.cos(st.yaw);
-      camPos.x += (st.x - fwdX * mode.dist - camPos.x) * Math.min(1, dt * 6.5);
+      const posRate = Math.min(1, dt * 6.5);
+      camPos.x += (st.x - fwdX * mode.dist - camPos.x) * posRate;
       camPos.y += (st.y + mode.height - camPos.y) * Math.min(1, dt * 5.0);
-      camPos.z += (st.z - fwdZ * mode.dist - camPos.z) * Math.min(1, dt * 6.5);
+      camPos.z += (st.z - fwdZ * mode.dist - camPos.z) * posRate;
       camera.position.copy(camPos);
 
-      camLook.x += (st.x + fwdX * mode.lookAhead - camLook.x) * Math.min(1, dt * 9.0);
-      camLook.y += (st.y + 1.4 - camLook.y) * Math.min(1, dt * 9.0);
-      camLook.z += (st.z + fwdZ * mode.lookAhead - camLook.z) * Math.min(1, dt * 9.0);
+      const lookRate = Math.min(1, dt * 9.0);
+      camLook.x += (st.x + fwdX * mode.lookAhead - camLook.x) * lookRate;
+      camLook.y += (st.y + 1.4 - camLook.y) * lookRate;
+      camLook.z += (st.z + fwdZ * mode.lookAhead - camLook.z) * lookRate;
       camera.lookAt(camLook);
 
       const targetFov = st.boostTimer > 0 ? 74 : 64 + Math.min(5, st.speed * 0.12);
-      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7);
-      camera.updateProjectionMatrix();
+      const newFov = camera.fov + (targetFov - camera.fov) * Math.min(1, dt * 7);
+      if (Math.abs(newFov - camera.fov) > 0.015) {
+        camera.fov = newFov;
+        camera.updateProjectionMatrix();
+      }
     }
 
-    particles.update(dt, elapsed, { x: st.x, y: st.y, z: st.z });
+    particles.update(dt, elapsed, focusPos);
     renderer.render(scene, camera);
   }
 
